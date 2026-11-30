@@ -3732,7 +3732,6 @@ class PlayState extends MusicBeatState
 				RenderFrameExporter.flush();
 				RenderFrameExporter.closeStream();
 				RenderFrameExporter.writeOutputInfo(session, 'completed');
-				if (session.isStreamFormat()) RecordingEncoder.enqueue(session.outputDirectory);
 				if (renderCompleteText == null)
 				{
 					renderCompleteText = new FlxText(0, FlxG.height - 48, FlxG.width,

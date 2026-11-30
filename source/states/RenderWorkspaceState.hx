@@ -5,7 +5,7 @@ import flixel.FlxG;
 import objects.Alphabet;
 import options.OptionsState;
 
-/** Workspace menu: settings, then the main action. Rendering also has an encode status screen. */
+/** Workspace menu: settings and the main render action. */
 class RenderWorkspaceState extends MusicBeatState
 {
     public var recorder:Bool = false;
@@ -18,7 +18,7 @@ class RenderWorkspaceState extends MusicBeatState
         recorder = isRecorder;
     }
 
-    function entryCount():Int return recorder ? 2 : 3;
+    function entryCount():Int return 2;
 
     override function create():Void
     {
@@ -28,7 +28,6 @@ class RenderWorkspaceState extends MusicBeatState
 
         items.push(RenderUI.centered(this, 'OPEN SETTINGS', 220));
         items.push(RenderUI.centered(this, recorder ? 'ENTER GAMEPLAY' : 'ENTER RENDER', 320));
-        if (!recorder) items.push(RenderUI.centered(this, 'ENCODE STATUS', 420));
 
         RenderUI.footer(this, 'UP / DOWN SELECT     ENTER OPEN     ESC BACK');
         refresh();
@@ -60,7 +59,6 @@ class RenderWorkspaceState extends MusicBeatState
                 if (recorder) MusicBeatState.switchState(new GameplayRecorderState());
                 else MusicBeatState.switchState(new RenderSongSelectState());
             }
-            else MusicBeatState.switchState(new RenderEncodeState());
         }
         if (controls.BACK) MusicBeatState.switchState(new RenderState());
     }

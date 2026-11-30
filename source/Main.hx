@@ -81,6 +81,7 @@ class Main extends Sprite
 
 		// Save bind TRƯỚC loadTopMod — restore mod root đã switch ở session trước
 		FlxG.save.bind('funkin', CoolUtil.getSavePath());
+		backend.SaveBackupManager.runScheduledBackup();
 		#if MODS_ALLOWED
 		Paths.restoreModRoot();
 		#end

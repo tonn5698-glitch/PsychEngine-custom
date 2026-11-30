@@ -233,13 +233,7 @@ class RenderFrameExporter
         putU16(b, pos + 2, (v >>> 16) & 0xFFFF);
     }
 
-    /** ffmpeg command for the raw stream. Written to output-info.txt so it can be copied as-is. */
-    public static function encodeCommand(session:RenderSession):String
-    {
-        return 'ffmpeg -f rawvideo -pix_fmt rgba -s ' + session.outputWidth + 'x' + session.outputHeight
-            + ' -r ' + session.frameRate + ' -i ' + RenderSession.STREAM_FILE
-            + ' -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -movflags +faststart recording.mp4';
-    }
+
 
     public static function writeOutputInfo(session:RenderSession, status:String):Void
     {
@@ -266,7 +260,7 @@ class RenderFrameExporter
         if (isStream)
         {
             lines.insert(lines.length - 1, 'Pixel format: rgba');
-            lines.insert(lines.length - 1, 'Encode command: ' + encodeCommand(session));
+            lines.insert(lines.length - 1, 'External conversion: required (raw RGBA stream)');
         }
         File.saveContent(session.outputDirectory + 'output-info.txt', lines.join('\n') + '\n');
     }

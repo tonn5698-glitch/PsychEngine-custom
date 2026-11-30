@@ -12,7 +12,8 @@ class OptionsState extends MusicBeatState
 		'Graphics',
 		'Visuals',
 		'Gameplay',
-		'Optimization'
+		'Optimization',
+		'Save Backups'
 		#if TRANSLATIONS_ALLOWED , 'Language' #end
 		,'Mobile Options'
 		,'Experiment'
@@ -41,6 +42,8 @@ class OptionsState extends MusicBeatState
 				openSubState(new options.GameplaySettingsSubState());
 			case 'Optimization':
 				openSubState(new options.OptimizationSubState());
+			case 'Save Backups':
+				MusicBeatState.switchState(new states.SaveBackupState());
 			case 'Adjust Delay and Combo':
 				MusicBeatState.switchState(new options.NoteOffsetState());
 			case 'Mobile Options':

@@ -89,7 +89,7 @@ class RenderSettingsState extends MusicBeatState
         {
             case ROW_RESOLUTION: 'ENTER opens the full list (720p to 4K). LEFT / RIGHT steps through it.';
             case ROW_FPS: 'Output frame rate, 24 to 120. Hold LEFT / RIGHT to scroll faster.';
-            case ROW_FORMAT: 'PNG / BMP: one file per frame. Recording: one raw RGBA file, encoded to mp4 in the background.';
+            case ROW_FORMAT: 'PNG / BMP: one file per frame. Recording: one raw RGBA stream for external conversion.';
             case ROW_WORKERS: 'Threads that write frames. More threads use more RAM. Recording always uses one.';
             case ROW_GAMEPLAY: 'Use a saved Gameplay Recorder input stream. Selected: '
                 + (RenderStudioSettings.selectedGameplayFile.length > 0 ? RenderStudioSettings.selectedGameplayFile.substr(RenderStudioSettings.selectedGameplayFile.lastIndexOf('/') + 1) : '(none selected)');
