@@ -42,7 +42,7 @@ class SaveBackupManager
     {
         if(!FileSystem.exists(backupRoot())) return [];
         var entries:Array<String> = FileSystem.readDirectory(backupRoot()).filter(function(n) return n.startsWith('backup-') && FileSystem.isDirectory(backupRoot()+n)).map(function(n) return backupRoot()+n+'/');
-        entries.sort(function(a,b) return b.compare(a));
+        entries.sort(function(a,b) return Reflect.compare(b, a));
         return entries;
     }
     static function rotate():Void
