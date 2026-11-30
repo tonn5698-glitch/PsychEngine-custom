@@ -34,14 +34,16 @@ class SaveBackupManager
     {
         var file=folder+'save-data.json'; if(!FileSystem.exists(file)) return false;
         var obj:Dynamic=Json.parse(File.getContent(file));
-        if(obj.main!=null) { FlxG.save.data=obj.main; FlxG.save.flush(); }
-        if(obj.controls!=null) { var c=new FlxSave(); c.bind('controls_v3', CoolUtil.getSavePath()); c.data=obj.controls; c.flush(); c.close(); }
+        if(obj.main!=null) { for (field in Reflect.fields(obj.main)) Reflect.setField(FlxG.save.data, field, Reflect.field(obj.main, field)); FlxG.save.flush(); }
+        if(obj.controls!=null) { var c=new FlxSave(); c.bind('controls_v3', CoolUtil.getSavePath()); for (field in Reflect.fields(obj.controls)) Reflect.setField(c.data, field, Reflect.field(obj.controls, field)); c.flush(); c.close(); }
         return true;
     }
     public static function listBackups():Array<String>
     {
         if(!FileSystem.exists(backupRoot())) return [];
-        return FileSystem.readDirectory(backupRoot()).filter(function(n) return n.startsWith('backup-') && FileSystem.isDirectory(backupRoot()+n)).map(function(n) return backupRoot()+n+'/').sorted(function(a,b) return b.compare(a));
+        var entries:Array<String> = FileSystem.readDirectory(backupRoot()).filter(function(n) return n.startsWith('backup-') && FileSystem.isDirectory(backupRoot()+n)).map(function(n) return backupRoot()+n+'/');
+        entries.sort(function(a,b) return b.compare(a));
+        return entries;
     }
     static function rotate():Void
     {
