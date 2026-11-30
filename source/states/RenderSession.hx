@@ -3,6 +3,8 @@ package states;
 /** Mutable render state is isolated per selected song. */
 class RenderSession
 {
+    public static inline var STREAM_FILE:String = 'recording.rgba';
+
     public static var active:RenderSession = null;
     public var songId:String;
     public var modDirectory:String;
@@ -11,8 +13,10 @@ class RenderSession
     public var frameRate:Int;
     public var useGameplayFile:Bool;
     public var showFPS:Bool;
+    /** One of RenderStudioSettings.FORMAT_*, snapshotted when the session is created. */
+    public var outputFormat:Int;
     public var exportWorkers:Int;
-    /** First frame that is exported. Frames before it are simulated without writing PNG files. */
+    /** First frame that is exported. Frames before it are simulated without writing files. */
     public var startFrame:Int = 0;
     /** Number of frames already advanced. */
     public var frameIndex:Int = 0;
@@ -40,9 +44,27 @@ class RenderSession
         if (frameRate < 1) frameRate = 60;
         useGameplayFile = RenderStudioSettings.useGameplayFile;
         showFPS = RenderStudioSettings.showFPS;
-        exportWorkers = RenderStudioSettings.exportWorkers;
+        outputFormat = RenderStudioSettings.clampFormat(RenderStudioSettings.outputFormat);
+        // A raw stream is one file written in order, so it cannot be split across writer threads.
+        exportWorkers = isStreamFormat() ? 1 : RenderStudioSettings.exportWorkers;
         outputRoot = #if android mobile.backend.StorageUtil.getExternalStorageDirectory() + 'output/' #elseif sys Sys.getCwd() + '.PsychEngine/output/' #else 'output/' #end;
         outputDirectory = outputRoot + songId + '/';
+        // A recording stream is never appended to an older one, so it always gets its own folder.
+        if (isStreamFormat()) useFreshFolder();
+    }
+
+    public inline function isStreamFormat():Bool
+        return outputFormat == RenderStudioSettings.FORMAT_STREAM;
+
+    public function outputFormatLabel():String
+        return RenderStudioSettings.formatLabel(outputFormat);
+
+    /** Extension of one frame file, or the stream file name for recording. */
+    public function frameFileName(index:Int):String
+    {
+        if (isStreamFormat()) return STREAM_FILE;
+        var ext = outputFormat == RenderStudioSettings.FORMAT_BMP ? 'bmp' : 'png';
+        return 'frame_' + StringTools.lpad(Std.string(index), '0', 6) + '.' + ext;
     }
 
     /** Puts a new render in its own folder so an earlier render is never overwritten. */

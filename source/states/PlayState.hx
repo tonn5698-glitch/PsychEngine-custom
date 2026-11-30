@@ -276,6 +276,9 @@ class PlayState extends MusicBeatState
 
 	private static var _lastLoadedModDirectory:String = '';
 	public static var nextReloadAll:Bool = false;
+	/** Set right before a restart of the same song; the next create() keeps the asset caches. */
+	public static var instantReloadPending:Bool = false;
+	var reusingAssets:Bool = false;
 
 	// ===== Phased PlayState creation (loading overlay) =====
 	// create() chia thành nhiều phase, mỗi phase chạy trên 1 frame riêng để overlay
@@ -341,8 +344,10 @@ class PlayState extends MusicBeatState
 
 		//trace('Playback Rate: ' + playbackRate);
 		_lastLoadedModDirectory = Mods.currentModDirectory;
-		Paths.clearStoredMemory();
-		if(nextReloadAll)
+		reusingAssets = instantReloadPending;
+		instantReloadPending = false;
+		if (!reusingAssets) Paths.clearStoredMemory();
+		if (nextReloadAll && !reusingAssets)
 		{
 			Paths.clearUnusedMemory();
 			Language.reloadPhrases();
@@ -792,7 +797,7 @@ class PlayState extends MusicBeatState
 		#end
 
 		super.create();
-		Paths.clearUnusedMemory();
+		if (!reusingAssets) Paths.clearUnusedMemory();
 
 		cacheCountdown();
 		cachePopUpScore();
@@ -3725,7 +3730,9 @@ class PlayState extends MusicBeatState
 			{
 				session.isRendering = false;
 				RenderFrameExporter.flush();
+				RenderFrameExporter.closeStream();
 				RenderFrameExporter.writeOutputInfo(session, 'completed');
+				if (session.isStreamFormat()) RecordingEncoder.enqueue(session.outputDirectory);
 				if (renderCompleteText == null)
 				{
 					renderCompleteText = new FlxText(0, FlxG.height - 48, FlxG.width,

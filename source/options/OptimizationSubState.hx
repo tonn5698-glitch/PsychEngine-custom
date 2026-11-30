@@ -74,6 +74,12 @@ class OptimizationSubState extends BaseOptionsMenu
 			BOOL);
 		addOption(option);
 
+		var option:Option = new Option('Instant Reload',
+			"Restart and Game Over retry reuse loaded assets instead of clearing them.\nTurn it off if a restarted song shows stale sprites or sounds.",
+			'instantReload',
+			BOOL);
+		addOption(option);
+
 		super();
 	}
 }

@@ -49,6 +49,7 @@ import states.TitleState;
 
 	// Optimization (ported from FNF-JS-Engine OptimizationSubState)
 	public var enableGC:Bool = true;
+	public var instantReload:Bool = true; // restart / game over retry reuses loaded assets
 	public var opponentLightStrum:Bool = true;
 	public var botLightStrum:Bool = true;
 	public var playerLightStrum:Bool = true;

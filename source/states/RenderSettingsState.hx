@@ -2,8 +2,8 @@ package states;
 
 import backend.MusicBeatState;
 import flixel.FlxG;
-import flixel.FlxSprite;
 import flixel.text.FlxText;
+import objects.Alphabet;
 
 class RenderSettingsState extends MusicBeatState
 {
@@ -12,17 +12,20 @@ class RenderSettingsState extends MusicBeatState
 
     static inline var ROW_RESOLUTION:Int = 0;
     static inline var ROW_FPS:Int = 1;
-    static inline var ROW_WORKERS:Int = 2;
-    static inline var ROW_GAMEPLAY:Int = 3;
-    static inline var ROW_SHOW_FPS:Int = 4;
+    static inline var ROW_FORMAT:Int = 2;
+    static inline var ROW_WORKERS:Int = 3;
+    static inline var ROW_GAMEPLAY:Int = 4;
+    static inline var ROW_SHOW_FPS:Int = 5;
+
+    static var ROW_Y:Array<Float> = [130, 215, 300, 385, 470, 555];
 
     /** Hold-to-repeat timing for LEFT/RIGHT on numeric rows. */
     static inline var REPEAT_DELAY:Float = 0.4;
     static inline var REPEAT_INTERVAL:Float = 0.05;
 
     var selected:Int = 0;
-    var rows:Array<FlxText> = [];
-    var values:Array<FlxText> = [];
+    var labels:Array<Alphabet> = [];
+    var values:Array<Alphabet> = [];
     var description:FlxText;
     var holdDir:Int = 0;
     var holdTime:Float = 0;
@@ -30,27 +33,20 @@ class RenderSettingsState extends MusicBeatState
 
     override function create():Void
     {
-        var bg = new FlxSprite().loadGraphic(Paths.image('menuDesat'));
-        bg.color = 0xFF59627A;
-        bg.setGraphicSize(FlxG.width, FlxG.height);
-        bg.updateHitbox();
-        add(bg);
-        add(new FlxSprite().makeGraphic(FlxG.width, FlxG.height, 0xD90A0D18));
+        RenderUI.background(this, 0xFF59627A, 0xD90A0D18);
 
-        addText(64, 28, 'RENDER SETTINGS', 32, 0xFFFFFFFF, true, FlxG.width - 128);
-        addText(66, 70, 'Render Studio preferences — independent from ClientPrefs.', 14, 0xFFADB8D0, false, FlxG.width - 132);
+        RenderUI.centered(this, 'RENDER SETTINGS', 30);
 
-        addText(80, 112, 'QUALITY OUTPUT', 18, 0xFF9B8CFF, true, 500);
-        addRow('Resolution', 150);
-        addRow('Frame Rate (FPS)', 198);
-        addRow('Export threads (PNG)', 246);
+        addRow('RESOLUTION', ROW_RESOLUTION);
+        addRow('FRAME RATE', ROW_FPS);
+        addRow('OUTPUT FORMAT', ROW_FORMAT);
+        addRow('EXPORT THREADS', ROW_WORKERS);
+        addRow('USE GAMEPLAY FILE', ROW_GAMEPLAY);
+        addRow('SHOW FPS OVERLAY', ROW_SHOW_FPS);
 
-        addText(80, 300, 'GAMEPLAY', 18, 0xFF9B8CFF, true, 500);
-        addRow('Use Gameplay file', 338);
-        addRow('Show FPS overlay', 386);
-
-        description = addText(80, 450, '', 15, 0xFFADB8D0, false, FlxG.width - 160);
-        addText(0, FlxG.height - 48, 'UP / DOWN SELECT     LEFT / RIGHT CHANGE     ENTER OPEN / TOGGLE     ESC BACK', 12, 0xFFE1E7F5, true, FlxG.width, CENTER);
+        description = RenderUI.description(this, 600, '');
+        description.alignment = CENTER;
+        RenderUI.footer(this, 'UP / DOWN SELECT     LEFT / RIGHT CHANGE     ENTER OPEN / TOGGLE     ESC BACK');
 
         RenderStudioSettings.syncEngineSize();
         RenderStudioSettings.resolutionPreset = RenderStudioSettings.compatiblePreset(RenderStudioSettings.resolutionPreset);
@@ -60,19 +56,10 @@ class RenderSettingsState extends MusicBeatState
         super.create();
     }
 
-    function addRow(label:String, y:Float):Void
+    function addRow(label:String, row:Int):Void
     {
-        rows.push(addText(80, y, label, 20, 0xFFFFFFFF, false, 500));
-        values.push(addText(650, y, '', 20, 0xFF74E0BC, true, FlxG.width - 700));
-    }
-
-    function addText(x:Float, y:Float, text:String, size:Int, color:Int, bold:Bool, width:Float, align:Dynamic = LEFT):FlxText
-    {
-        var t = new FlxText(x, y, width, text, size);
-        t.setFormat(Paths.font('vcr.ttf'), size, color, align);
-        t.antialiasing = ClientPrefs.data.antialiasing;
-        add(t);
-        return t;
+        labels.push(RenderUI.at(this, label, 90, ROW_Y[row]));
+        values.push(RenderUI.at(this, '', 640, ROW_Y[row]));
     }
 
     function clampInt(value:Int, min:Int, max:Int):Int
@@ -86,25 +73,26 @@ class RenderSettingsState extends MusicBeatState
     {
         lastSelected = selected;
         var preset = RenderStudioSettings.RESOLUTIONS[RenderStudioSettings.clampPreset(RenderStudioSettings.resolutionPreset)];
-        values[ROW_RESOLUTION].text = preset.label + '   ' + preset.width + ' x ' + preset.height + (RenderStudioSettings.isLocked(RenderStudioSettings.resolutionPreset) ? '   (locked)' : '');
+        var locked = RenderStudioSettings.isLocked(RenderStudioSettings.resolutionPreset);
+        values[ROW_RESOLUTION].text = preset.label + (locked ? ' (LOCKED)' : '');
         values[ROW_FPS].text = Std.string(RenderStudioSettings.frameRate) + ' FPS';
-        values[ROW_WORKERS].text = Std.string(RenderStudioSettings.exportWorkers) + (RenderStudioSettings.exportWorkers == 1 ? ' thread' : ' threads');
-        values[ROW_GAMEPLAY].text = RenderStudioSettings.useGameplayFile ? '[✓] ENABLED' : '[ ] DISABLED';
-        values[ROW_SHOW_FPS].text = RenderStudioSettings.showFPS ? '[✓] ENABLED' : '[ ] DISABLED';
+        values[ROW_FORMAT].text = RenderStudioSettings.FORMATS[RenderStudioSettings.clampFormat(RenderStudioSettings.outputFormat)].short;
+        var recording = RenderStudioSettings.outputFormat == RenderStudioSettings.FORMAT_STREAM;
+        values[ROW_WORKERS].text = recording ? '1 (REC)' : Std.string(RenderStudioSettings.exportWorkers);
+        values[ROW_GAMEPLAY].text = RenderStudioSettings.useGameplayFile ? 'ON' : 'OFF';
+        values[ROW_SHOW_FPS].text = RenderStudioSettings.showFPS ? 'ON' : 'OFF';
 
-        for (i in 0...rows.length)
-        {
-            rows[i].alpha = i == selected ? 1 : 0.62;
-            values[i].alpha = i == selected ? 1 : 0.62;
-            rows[i].color = i == selected ? 0xFFFFFFFF : 0xFFADB8D0;
-        }
+        RenderUI.highlight(labels, selected);
+        RenderUI.highlight(values, selected);
 
         description.text = switch (selected)
         {
-            case 0: 'ENTER opens the full list (720p to 4K). LEFT / RIGHT steps through it.';
-            case 1: 'Output frame rate, 24 to 120. Hold LEFT / RIGHT to scroll faster.';
-            case 2: 'Background threads that resize and encode PNG frames. More threads use more RAM.';
-            case 3: 'Use a saved Gameplay Recorder input stream. Selected: ' + (RenderStudioSettings.selectedGameplayFile.length > 0 ? RenderStudioSettings.selectedGameplayFile.substr(RenderStudioSettings.selectedGameplayFile.lastIndexOf('/') + 1) : '(none selected)');
+            case ROW_RESOLUTION: 'ENTER opens the full list (720p to 4K). LEFT / RIGHT steps through it.';
+            case ROW_FPS: 'Output frame rate, 24 to 120. Hold LEFT / RIGHT to scroll faster.';
+            case ROW_FORMAT: 'PNG / BMP: one file per frame. Recording: one raw RGBA file, encoded to mp4 in the background.';
+            case ROW_WORKERS: 'Threads that write frames. More threads use more RAM. Recording always uses one.';
+            case ROW_GAMEPLAY: 'Use a saved Gameplay Recorder input stream. Selected: '
+                + (RenderStudioSettings.selectedGameplayFile.length > 0 ? RenderStudioSettings.selectedGameplayFile.substr(RenderStudioSettings.selectedGameplayFile.lastIndexOf('/') + 1) : '(none selected)');
             default: 'Draw an FPS and OS-version overlay into the rendered output.';
         };
     }
@@ -121,14 +109,14 @@ class RenderSettingsState extends MusicBeatState
 
     function openResolutionPicker():Void
     {
-        var labels:Array<String> = [];
+        var picks:Array<String> = [];
         for (i in 0...RenderStudioSettings.RESOLUTIONS.length)
         {
             var r = RenderStudioSettings.RESOLUTIONS[i];
-            labels.push(r.label + '   ' + r.width + ' x ' + r.height + (RenderStudioSettings.isLocked(i) ? '   (locked)' : ''));
+            picks.push(r.label + '   ' + r.width + ' x ' + r.height + (RenderStudioSettings.isLocked(i) ? '   (locked)' : ''));
         }
         var current = RenderStudioSettings.clampPreset(RenderStudioSettings.resolutionPreset);
-        MusicBeatState.switchState(new RenderPickerState('OUTPUT RESOLUTION', labels, current, function(idx:Int)
+        MusicBeatState.switchState(new RenderPickerState('OUTPUT RESOLUTION', picks, current, function(idx:Int)
         {
             if (!RenderStudioSettings.isLocked(idx)) RenderStudioSettings.resolutionPreset = RenderStudioSettings.clampPreset(idx);
         }));
@@ -138,7 +126,7 @@ class RenderSettingsState extends MusicBeatState
     {
         switch (selected)
         {
-            case 0:
+            case ROW_RESOLUTION:
                 var len = RenderStudioSettings.RESOLUTIONS.length;
                 var idx = RenderStudioSettings.clampPreset(RenderStudioSettings.resolutionPreset);
                 for (_ in 0...len)
@@ -147,10 +135,13 @@ class RenderSettingsState extends MusicBeatState
                     if (!RenderStudioSettings.isLocked(idx)) break;
                 }
                 RenderStudioSettings.resolutionPreset = idx;
-            case 1: setFps(RenderStudioSettings.frameRate + dir);
-            case 2: setWorkers(RenderStudioSettings.exportWorkers + dir);
-            case 3: RenderStudioSettings.useGameplayFile = !RenderStudioSettings.useGameplayFile;
-            case 4: RenderStudioSettings.showFPS = !RenderStudioSettings.showFPS;
+            case ROW_FPS: setFps(RenderStudioSettings.frameRate + dir);
+            case ROW_FORMAT:
+                var n = RenderStudioSettings.FORMATS.length;
+                RenderStudioSettings.outputFormat = (RenderStudioSettings.clampFormat(RenderStudioSettings.outputFormat) + dir + n) % n;
+            case ROW_WORKERS: setWorkers(RenderStudioSettings.exportWorkers + dir);
+            case ROW_GAMEPLAY: RenderStudioSettings.useGameplayFile = !RenderStudioSettings.useGameplayFile;
+            case ROW_SHOW_FPS: RenderStudioSettings.showFPS = !RenderStudioSettings.showFPS;
         }
         updateValues();
     }
@@ -202,8 +193,9 @@ class RenderSettingsState extends MusicBeatState
     override function update(elapsed:Float):Void
     {
         super.update(elapsed);
-        if (controls.UI_UP_P) { selected = (selected + rows.length - 1) % rows.length; updateValues(); }
-        if (controls.UI_DOWN_P) { selected = (selected + 1) % rows.length; updateValues(); }
+        var count = labels.length;
+        if (controls.UI_UP_P) { selected = (selected + count - 1) % count; updateValues(); }
+        if (controls.UI_DOWN_P) { selected = (selected + 1) % count; updateValues(); }
 
         if (controls.ACCEPT)
         {

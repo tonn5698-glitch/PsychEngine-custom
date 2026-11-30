@@ -370,6 +370,7 @@ class PauseSubState extends MusicBeatSubstate
 			FlxTransitionableState.skipNextTransIn = true;
 			FlxTransitionableState.skipNextTransOut = true;
 		}
+		if (ClientPrefs.data.instantReload) PlayState.instantReloadPending = true;
 		MusicBeatState.resetState();
 	}
 

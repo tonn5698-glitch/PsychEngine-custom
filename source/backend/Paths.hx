@@ -64,7 +64,8 @@ class Paths
 	public static function clearStoredMemory()
 	{
 		// clear anything not in the tracked assets list
-		for (key in FlxG.bitmap._cache.keys())
+		// snapshot keys first: destroyGraphic removes entries from this same map
+		for (key in [for (k in FlxG.bitmap._cache.keys()) k])
 		{
 			if (!currentTrackedAssets.exists(key))
 				destroyGraphic(FlxG.bitmap.get(key));
@@ -81,6 +82,7 @@ class Paths
 		}
 		// flags everything to be cleared out next unused memory clear
 		localTrackedAssets = [];
+		sparrowCache.clear();
 		#if !html5 openfl.Assets.cache.clear("songs"); #end
 	}
 
@@ -505,10 +507,26 @@ class Paths
 		return parentFrames;
 	}
 
-	inline static public function getSparrowAtlas(key:String, ?parentFolder:String = null, ?allowGPU:Bool = true):FlxAtlasFrames
+	// Note creates one sprite per chart note; without this every note re-reads and re-parses the XML.
+	static var sparrowCache:Map<String, {graphic:FlxGraphic, frames:FlxAtlasFrames}> = new Map();
+
+	static public function getSparrowAtlas(key:String, ?parentFolder:String = null, ?allowGPU:Bool = true):FlxAtlasFrames
 	{
-		if(key.contains('psychic')) trace(key, parentFolder, allowGPU);
 		var imageLoaded:FlxGraphic = image(key, parentFolder, allowGPU);
+		if (imageLoaded == null) return null;
+
+		var cacheKey:String = (parentFolder == null ? '' : parentFolder) + '|' + key;
+		var cached = sparrowCache.get(cacheKey);
+		// reuse only while the underlying graphic is the same instance (it is replaced when cleared)
+		if (cached != null && cached.graphic == imageLoaded) return cached.frames;
+
+		var frames:FlxAtlasFrames = buildSparrowAtlas(key, parentFolder, imageLoaded);
+		if (frames != null) sparrowCache.set(cacheKey, {graphic: imageLoaded, frames: frames});
+		return frames;
+	}
+
+	static function buildSparrowAtlas(key:String, parentFolder:String, imageLoaded:FlxGraphic):FlxAtlasFrames
+	{
 		#if MODS_ALLOWED
 		var xmlExists:Bool = false;
 

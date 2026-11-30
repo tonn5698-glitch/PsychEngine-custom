@@ -1,11 +1,14 @@
 package states;
 
 import flixel.FlxG;
+import haxe.io.Bytes;
 import lime.app.Application;
 import lime.graphics.Image;
+import lime.graphics.PixelFormat;
 import lime.math.Rectangle;
 import sys.FileSystem;
 import sys.io.File;
+import sys.io.FileOutput;
 import sys.io.FileSeek;
 import sys.thread.Deque;
 import sys.thread.Mutex;
@@ -17,12 +20,14 @@ private typedef FrameJob =
     var path:String;
     var width:Int;
     var height:Int;
+    var format:Int;
 }
 
 /**
- * Captures the final framebuffer on the main thread, then resizes, encodes and writes
- * PNG frames on a worker pool. Every frame has its own file name, so write order does
- * not matter. The main thread only blocks when too many frames are waiting.
+ * Captures the final framebuffer on the main thread, then converts and writes frames on a
+ * worker pool. Image sequences get one file per frame, so write order does not matter.
+ * Recording streams append raw RGBA to one file and therefore use a single worker, which keeps
+ * frames in order. The main thread only blocks when too many frames are waiting.
  */
 class RenderFrameExporter
 {
@@ -33,12 +38,14 @@ class RenderFrameExporter
     static var maxPending:Int = 6;
     static var workerError:String = null;
     static var directoryReady:String = null;
+    static var streamOutput:FileOutput = null;
+    static var streamPath:String = null;
 
     public static function writeCurrentStageFrame(session:RenderSession, frameIndex:Int):String
     {
         if (session == null) throw 'RenderFrameExporter requires an active session';
         if (frameIndex < 0) throw 'Frame index cannot be negative';
-        if (workerError != null) throw 'PNG writer failed: ' + workerError;
+        if (workerError != null) throw 'Frame writer failed: ' + workerError;
 
         var app = Application.current;
         if (app == null || app.window == null) throw 'Application window is not available';
@@ -62,15 +69,15 @@ class RenderFrameExporter
         startWorkers(session.exportWorkers);
         waitForSlot();
 
-        var path = session.outputDirectory + 'frame_' + StringTools.lpad(Std.string(frameIndex), '0', 6) + '.png';
+        var path = session.outputDirectory + session.frameFileName(frameIndex);
         lock.acquire();
         pending++;
         lock.release();
-        queue.add({img: frame, path: path, width: session.outputWidth, height: session.outputHeight});
+        queue.add({img: frame, path: path, width: session.outputWidth, height: session.outputHeight, format: session.outputFormat});
         return path;
     }
 
-    /** Blocks until every queued PNG is on disk. Throws if any write failed. */
+    /** Blocks until every queued frame is on disk. Throws if any write failed. */
     public static function flush():Void
     {
         while (true)
@@ -81,7 +88,8 @@ class RenderFrameExporter
             if (busy == 0) break;
             Sys.sleep(0.005);
         }
-        if (workerError != null) throw 'PNG writer failed: ' + workerError;
+        if (streamOutput != null) streamOutput.flush();
+        if (workerError != null) throw 'Frame writer failed: ' + workerError;
     }
 
     static function startWorkers(count:Int):Void
@@ -100,11 +108,7 @@ class RenderFrameExporter
             var job:FrameJob = queue.pop(true);
             try
             {
-                if (job.img.width != job.width || job.img.height != job.height)
-                    job.img.resize(job.width, job.height);
-                var bytes = job.img.encode();
-                if (bytes == null || bytes.length == 0) throw 'PNG encoding returned no data';
-                File.saveBytes(job.path, bytes);
+                writeJob(job);
             }
             catch (e:Dynamic)
             {
@@ -114,6 +118,64 @@ class RenderFrameExporter
             lock.acquire();
             pending--;
             lock.release();
+        }
+    }
+
+    static function writeJob(job:FrameJob):Void
+    {
+        if (job.img.width != job.width || job.img.height != job.height)
+            job.img.resize(job.width, job.height);
+
+        switch (job.format)
+        {
+            case RenderStudioSettings.FORMAT_BMP:
+            {
+                // lime keeps RGBA in the buffer; BMP stores BGRA, so swap red and blue in place.
+                if (job.img.format != PixelFormat.RGBA32) job.img.format = PixelFormat.RGBA32;
+                var pixels:Bytes = job.img.buffer.data.toBytes();
+                swapRedBlue(pixels);
+                var out = File.write(job.path, true);
+                out.writeBytes(bmpHeader(job.width, job.height), 0, 54);
+                out.writeBytes(pixels, 0, pixels.length);
+                out.close();
+            }
+
+            case RenderStudioSettings.FORMAT_STREAM:
+            {
+                // Raw RGBA appended in arrival order: no encoding, no per-frame file.
+                if (job.img.format != PixelFormat.RGBA32) job.img.format = PixelFormat.RGBA32;
+                var raw:Bytes = job.img.buffer.data.toBytes();
+                openStream(job.path);
+                streamOutput.writeBytes(raw, 0, raw.length);
+            }
+
+            default:
+            {
+                var bytes = job.img.encode();
+                if (bytes == null || bytes.length == 0) throw 'PNG encoding returned no data';
+                File.saveBytes(job.path, bytes);
+            }
+        }
+    }
+
+    static function openStream(path:String):Void
+    {
+        if (streamOutput != null && streamPath == path) return;
+        if (streamOutput != null) streamOutput.close();
+        streamOutput = File.write(path, true);
+        streamPath = path;
+    }
+
+    static function swapRedBlue(pixels:Bytes):Void
+    {
+        var i = 0;
+        var n = pixels.length;
+        while (i + 3 < n)
+        {
+            var r = pixels.get(i);
+            pixels.set(i, pixels.get(i + 2));
+            pixels.set(i + 2, r);
+            i += 4;
         }
     }
 
@@ -130,12 +192,62 @@ class RenderFrameExporter
         }
     }
 
+    /** Closes the raw stream so an external encoder can read the complete file. */
+    public static function closeStream():Void
+    {
+        if (streamOutput == null) return;
+        streamOutput.close();
+        streamOutput = null;
+        streamPath = null;
+    }
+
+    static function bmpHeader(width:Int, height:Int):Bytes
+    {
+        var size = width * height * 4;
+        var b = Bytes.alloc(54);
+        b.set(0, 0x42); // 'B'
+        b.set(1, 0x4D); // 'M'
+        putU32(b, 2, 54 + size);
+        putU32(b, 10, 54);
+        putU32(b, 14, 40);
+        putU32(b, 18, width);
+        // Negative height = rows stored top-down, the same order as lime's image buffer.
+        putU32(b, 22, -height);
+        putU16(b, 26, 1);
+        putU16(b, 28, 32);
+        putU32(b, 34, size);
+        putU32(b, 38, 2835);
+        putU32(b, 42, 2835);
+        return b;
+    }
+
+    static function putU16(b:Bytes, pos:Int, v:Int):Void
+    {
+        b.set(pos, v & 0xFF);
+        b.set(pos + 1, (v >>> 8) & 0xFF);
+    }
+
+    static function putU32(b:Bytes, pos:Int, v:Int):Void
+    {
+        putU16(b, pos, v & 0xFFFF);
+        putU16(b, pos + 2, (v >>> 16) & 0xFFFF);
+    }
+
+    /** ffmpeg command for the raw stream. Written to output-info.txt so it can be copied as-is. */
+    public static function encodeCommand(session:RenderSession):String
+    {
+        return 'ffmpeg -f rawvideo -pix_fmt rgba -s ' + session.outputWidth + 'x' + session.outputHeight
+            + ' -r ' + session.frameRate + ' -i ' + RenderSession.STREAM_FILE
+            + ' -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -movflags +faststart recording.mp4';
+    }
+
     public static function writeOutputInfo(session:RenderSession, status:String):Void
     {
         if (session == null) throw 'Output metadata requires an active session';
         ensureDirectory(session.outputDirectory);
         var duration:String = Std.string(Math.round(session.durationMs * 1000) / 1000);
-        var content = [
+        var isStream = session.isStreamFormat();
+        var lines = [
             'Song: ' + session.songId,
             'Mod directory: ' + (session.modDirectory == null || session.modDirectory.length == 0 ? '(base game)' : session.modDirectory),
             'Resolution: ' + session.outputWidth + 'x' + session.outputHeight,
@@ -147,11 +259,16 @@ class RenderFrameExporter
             'Gameplay file input: ' + (session.useGameplayFile ? 'enabled' : 'disabled'),
             'Gameplay recording: ' + (session.useGameplayFile ? RenderStudioSettings.selectedGameplayFile : '(none)'),
             'FPS and OS overlay: ' + (session.showFPS ? 'enabled' : 'disabled'),
-            'Output format: PNG image sequence',
-            'Frame pattern: frame_000000.png',
+            'Output format: ' + session.outputFormatLabel(),
+            'Frame pattern: ' + (isStream ? RenderSession.STREAM_FILE + ' (all frames appended)' : session.frameFileName(0)),
             'Status: ' + status
-        ].join('\n') + '\n';
-        File.saveContent(session.outputDirectory + 'output-info.txt', content);
+        ];
+        if (isStream)
+        {
+            lines.insert(lines.length - 1, 'Pixel format: rgba');
+            lines.insert(lines.length - 1, 'Encode command: ' + encodeCommand(session));
+        }
+        File.saveContent(session.outputDirectory + 'output-info.txt', lines.join('\n') + '\n');
     }
 
     static var PNG_SIGNATURE:Array<Int> = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
@@ -186,12 +303,43 @@ class RenderFrameExporter
         return valid;
     }
 
-    /** Counts consecutive complete frames from frame_000000 upward. */
+    /** A BMP is complete when its size matches the header: 54 bytes plus width * height * 4. */
+    static function isCompleteBmp(path:String, width:Int, height:Int):Bool
+    {
+        if (!FileSystem.exists(path) || FileSystem.isDirectory(path)) return false;
+        return FileSystem.stat(path).size == 54 + width * height * 4;
+    }
+
+    /** Counts consecutive complete frames from frame_000000 upward. Raw streams cannot resume. */
     public static function countResumableFrames(dir:String):Int
     {
+        var info = readOutputInfo(dir);
+        var format = info.exists('Output format') ? info.get('Output format') : '';
+        if (format == RenderStudioSettings.formatLabel(RenderStudioSettings.FORMAT_STREAM)) return 0;
+
+        var isBmp = format == RenderStudioSettings.formatLabel(RenderStudioSettings.FORMAT_BMP);
+        var width = 0;
+        var height = 0;
+        if (info.exists('Resolution'))
+        {
+            var parts = info.get('Resolution').split('x');
+            if (parts.length == 2)
+            {
+                var w = Std.parseInt(parts[0]);
+                var h = Std.parseInt(parts[1]);
+                width = w == null ? 0 : w;
+                height = h == null ? 0 : h;
+            }
+        }
+
         var count = 0;
-        while (isCompletePng(dir + 'frame_' + StringTools.lpad(Std.string(count), '0', 6) + '.png'))
+        while (true)
+        {
+            var path = dir + 'frame_' + StringTools.lpad(Std.string(count), '0', 6) + (isBmp ? '.bmp' : '.png');
+            var ok = isBmp ? (width > 0 && isCompleteBmp(path, width, height)) : isCompletePng(path);
+            if (!ok) break;
             count++;
+        }
         return count;
     }
 
@@ -219,6 +367,7 @@ class RenderFrameExporter
             ['Mod directory', session.modDirectory == null || session.modDirectory.length == 0 ? '(base game)' : session.modDirectory],
             ['Resolution', session.outputWidth + 'x' + session.outputHeight],
             ['Frame rate', session.frameRate + ' FPS'],
+            ['Output format', session.outputFormatLabel()],
             ['Gameplay recording', session.useGameplayFile ? RenderStudioSettings.selectedGameplayFile : '(none)'],
             ['FPS and OS overlay', session.showFPS ? 'enabled' : 'disabled']
         ];
