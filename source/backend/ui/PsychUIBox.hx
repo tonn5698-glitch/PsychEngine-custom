@@ -19,6 +19,12 @@ class PsychUIBox extends FlxSpriteGroup
 	public var selectedName(default, set):String = null;
 
 	public var bg:FlxSprite;
+	public var resizeHandle:FlxSprite; //corner handle: drag to resize the box
+	var _resizing:Bool = false;
+	var _resizeStartPos:FlxPoint;
+	var _resizeStartW:Float = 0;
+	var _resizeStartH:Float = 0;
+	public static final RESIZE_HANDLE_SIZE:Int = 14;
 
 	public var selectedStyle:UIStyleData = {
 		bgColor: FlxColor.WHITE,
@@ -50,6 +56,10 @@ class PsychUIBox extends FlxSpriteGroup
 		bg.alpha = 0.6;
 		add(bg);
 
+		resizeHandle = new FlxSprite().makeGraphic(RESIZE_HANDLE_SIZE, RESIZE_HANDLE_SIZE, FlxColor.WHITE);
+		resizeHandle.alpha = 0.7;
+		add(resizeHandle);
+
 		if(tabs != null)
 		{
 			for (tab in tabs)
@@ -79,6 +89,29 @@ class PsychUIBox extends FlxSpriteGroup
 		super.update(elapsed);
 
 		_lastClick += elapsed;
+
+		positionHandle();
+		if(_resizing)
+		{
+			if(FlxG.mouse.pressed)
+			{
+				var p:FlxPoint = FlxG.mouse.getPositionInCameraView(camera);
+				var newW:Float = Math.max(160, _resizeStartW + (p.x - _resizeStartPos.x));
+				var newH:Float = Math.max(60, _resizeStartH + (p.y - _resizeStartPos.y));
+				resize(Std.int(newW), Std.int(newH));
+			}
+			else _resizing = false;
+			return;
+		}
+		if(!isMinimized && FlxG.mouse.justPressed && FlxG.mouse.overlaps(resizeHandle, camera))
+		{
+			_resizing = true;
+			_resizeStartPos = FlxG.mouse.getPositionInCameraView(camera);
+			_resizeStartW = bg.width;
+			_resizeStartH = bg.height;
+			_pressedBox = false;
+			return;
+		}
 		if(!FlxG.mouse.released && _draggingBox && canMove)
 		{
 			var newPoint:FlxPoint = FlxG.mouse.getPositionInCameraView(camera);
@@ -230,6 +263,14 @@ class PsychUIBox extends FlxSpriteGroup
 		bg.setGraphicSize(width, height);
 		bg.updateHitbox();
 		updateTabs();
+		positionHandle();
+	}
+
+	public function positionHandle()
+	{
+		if(resizeHandle == null || bg == null) return;
+		resizeHandle.setPosition(x + bg.width - RESIZE_HANDLE_SIZE, y + bg.height - RESIZE_HANDLE_SIZE);
+		resizeHandle.visible = !isMinimized;
 	}
 
 	private function set_selectedTab(v:PsychUITab)
