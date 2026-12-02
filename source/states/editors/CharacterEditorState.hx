@@ -1459,6 +1459,8 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 
 	inline function updateText()
 	{
+		if(animationScaleStepper != null && anims != null && curAnim >= 0 && curAnim < anims.length)
+			animationScaleStepper.value = anims[curAnim].scale != null ? anims[curAnim].scale : 1;
 		animsTxt.removeFormat(selectedFormat);
 
 		var intendText:String = '';
@@ -1595,7 +1597,7 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 
 		var json:Dynamic = {
 			"animations": character.animationsArray,
-			"_psychEngineCustom": { "version": 1 },
+			"_psychEngineCustom": { "engine": "PsychEngine-Custom", "version": 1 },
 			"image": character.imageFile,
 			"scale": character.jsonScale,
 			"sing_duration": character.singDuration,
