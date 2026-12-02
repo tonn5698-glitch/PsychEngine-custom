@@ -685,6 +685,7 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 	var animationNameInputText:PsychUIInputText;
 	var animationIndicesInputText:PsychUIInputText;
 	var animationFramerate:PsychUINumericStepper;
+	var animationScaleStepper:PsychUINumericStepper;
 	var animationLoopCheckBox:PsychUICheckBox;
 	function addAnimationsUI()
 	{
@@ -694,6 +695,18 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 		animationNameInputText = new PsychUIInputText(animationInputText.x, animationInputText.y + 35, 150, '', 8);
 		animationIndicesInputText = new PsychUIInputText(animationNameInputText.x, animationNameInputText.y + 40, 250, '', 8);
 		animationFramerate = new PsychUINumericStepper(animationInputText.x + 170, animationInputText.y, 1, 24, 0, 240, 0);
+		animationScaleStepper = new PsychUINumericStepper(animationIndicesInputText.x, animationIndicesInputText.y + 25, 0.05, 1, 0.01, 10, 2);
+		animationScaleStepper.onValueChange = function()
+		{
+			if(character == null || character.animationsArray == null) return;
+			for(anim in character.animationsArray)
+				if(anim.anim == animationInputText.text)
+				{
+					anim.scale = animationScaleStepper.value;
+					character.playAnim(anim.anim, true);
+					break;
+				}
+		};
 		animationLoopCheckBox = new PsychUICheckBox(animationNameInputText.x + 170, animationNameInputText.y - 1, "Should it Loop?", 100);
 
 		animationDropDown = new PsychUIDropDownMenu(15, animationInputText.y - 55, [''], function(selectedAnimation:Int, pressed:String) {
@@ -702,6 +715,7 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 			animationNameInputText.text = anim.name;
 			animationLoopCheckBox.checked = anim.loop;
 			animationFramerate.value = anim.fps;
+			animationScaleStepper.value = anim.scale != null ? anim.scale : 1;
 
 			var indicesStr:String = anim.indices.toString();
 			animationIndicesInputText.text = indicesStr.substr(1, indicesStr.length - 2);
@@ -757,6 +771,7 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 			addedAnim.loop = animationLoopCheckBox.checked;
 			addedAnim.indices = indices;
 			addedAnim.offsets = lastOffsets;
+			addedAnim.scale = animationScaleStepper.value;
 			addAnimation(addedAnim.anim, addedAnim.name, addedAnim.fps, addedAnim.loop, addedAnim.indices);
 			character.animationsArray.push(addedAnim);
 
@@ -797,11 +812,13 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 		tab_group.add(new FlxText(animationFramerate.x, animationFramerate.y - 18, 100, 'Framerate:'));
 		tab_group.add(new FlxText(animationNameInputText.x, animationNameInputText.y - 18, 150, 'Animation Symbol Name/Tag:'));
 		tab_group.add(new FlxText(animationIndicesInputText.x, animationIndicesInputText.y - 18, 170, 'ADVANCED - Animation Indices:'));
+		tab_group.add(new FlxText(animationScaleStepper.x, animationScaleStepper.y - 18, 120, 'Animation Scale:'));
 
 		tab_group.add(animationInputText);
 		tab_group.add(animationNameInputText);
 		tab_group.add(animationIndicesInputText);
 		tab_group.add(animationFramerate);
+		tab_group.add(animationScaleStepper);
 		tab_group.add(animationLoopCheckBox);
 		tab_group.add(addUpdateButton);
 		tab_group.add(removeButton);
@@ -1578,6 +1595,7 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 
 		var json:Dynamic = {
 			"animations": character.animationsArray,
+			"_psychEngineCustom": { "version": 1 },
 			"image": character.imageFile,
 			"scale": character.jsonScale,
 			"sing_duration": character.singDuration,
