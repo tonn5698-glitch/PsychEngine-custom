@@ -28,9 +28,10 @@ import states.MainMenuState;
 class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler.PsychUIEvent
 {
 	var character:Character;
-	var ghost:FlxSprite;
-	var animateGhost:FlxAnimate;
-	var animateGhostImage:String;
+	var ghosts:Array<FlxSprite> = [];
+	var ghostAlpha:Float = 0.6;
+	var ghostList:PsychUIDropDownMenu;
+	var ghostHighlight:PsychUICheckBox;
 	var cameraFollowPointer:FlxSprite;
 	var stagePreviewGroup:FlxSpriteGroup;
 	var stagePreviewFrontSprites:Array<FlxSprite> = [];
@@ -124,10 +125,6 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 
 		silhouettes.alpha = 0.25;
 
-		ghost = new FlxSprite();
-		ghost.visible = false;
-		ghost.alpha = ghostAlpha;
-		add(ghost);
 		
 		animsTxt = new FlxText(10, 32, 400, '');
 		animsTxt.setFormat(null, 16, FlxColor.WHITE, LEFT, OUTLINE_FAST, FlxColor.BLACK);
@@ -309,11 +306,11 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 
 	function makeUIMenu()
 	{
-		UI_box = new PsychUIBox(FlxG.width - 275, 25, 250, 155, ['Ghost', 'Settings', 'Stage Preview']);
+		UI_box = new PsychUIBox(FlxG.width - 275, 25, 250, 185, ['Ghost', 'Settings', 'Stage Preview']);
 		UI_box.scrollFactor.set();
 		UI_box.cameras = [camHUD];
 
-		UI_characterbox = new PsychUIBox(UI_box.x - 100, UI_box.y + UI_box.height + 10, 350, 280, ['Animations', 'Character']);
+		UI_characterbox = new PsychUIBox(UI_box.x - 100, UI_box.y + UI_box.height + 10, 350, 440, ['Animations', 'Character']);
 		UI_characterbox.scrollFactor.set();
 		UI_characterbox.cameras = [camHUD];
 		add(UI_characterbox);
@@ -465,107 +462,99 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 		else Paths.setCurrentLevel('shared');
 	}
 
-	var ghostAlpha:Float = 0.6;
+	function updateGhostList():Void
+	{
+		if (ghostList == null) return;
+		var options:Array<String> = [];
+		for (i in 0...ghosts.length) options.push('Ghost ' + (i + 1));
+		var oldIndex = ghostList.selectedIndex;
+		ghostList.list = options;
+		ghostList.selectedIndex = ghosts.length > 0 ? Std.int(Math.min(oldIndex, ghosts.length - 1)) : -1;
+	}
+
+	function applyGhostStyle():Void
+	{
+		for (spr in ghosts)
+		{
+			spr.alpha = ghostAlpha;
+			var value:Int = ghostHighlight != null && ghostHighlight.checked ? 125 : 0;
+			spr.colorTransform.redOffset = value;
+			spr.colorTransform.greenOffset = value;
+			spr.colorTransform.blueOffset = value;
+		}
+	}
+
 	function addGhostUI()
 	{
 		var tab_group = UI_box.getTab('Ghost').menu;
-
-		//var hideGhostButton:PsychUIButton = null;
-		var makeGhostButton:PsychUIButton = new PsychUIButton(25, 15, "Make Ghost", function() {
-			var anim = anims[curAnim];
-			if(!character.isAnimationNull())
-			{
-				var myAnim = anims[curAnim];
-				if(!character.isAnimateAtlas)
-				{
-					ghost.loadGraphic(character.graphic);
-					ghost.frames.frames = character.frames.frames;
-					ghost.animation.copyFrom(character.animation);
-					ghost.animation.play(character.animation.curAnim.name, true, false, character.animation.curAnim.curFrame);
-					ghost.animation.pause();
-				}
-				else if(myAnim != null) //This is VERY unoptimized and bad, I hope to find a better replacement that loads only a specific frame as bitmap in the future.
-				{
-					if(animateGhost == null) //If I created the animateGhost on create() and you didn't load an atlas, it would crash the game on destroy, so we create it here
-					{
-						animateGhost = new FlxAnimate(ghost.x, ghost.y);
-						animateGhost.showPivot = false;
-						insert(members.indexOf(ghost), animateGhost);
-						animateGhost.active = false;
-					}
-
-					if(animateGhost == null || animateGhostImage != character.imageFile)
-						Paths.loadAnimateAtlas(animateGhost, character.imageFile);
-					
-					if(myAnim.indices != null && myAnim.indices.length > 0)
-						animateGhost.anim.addBySymbolIndices('anim', myAnim.name, myAnim.indices, 0, false);
-					else
-						animateGhost.anim.addBySymbol('anim', myAnim.name, 0, false);
-
-					animateGhost.anim.play('anim', true, false, character.atlas.anim.curFrame);
-					animateGhost.anim.pause();
-
-					animateGhostImage = character.imageFile;
-				}
-				
-				var spr:FlxSprite = !character.isAnimateAtlas ? ghost : animateGhost;
-				if(spr != null)
-				{
-					spr.setPosition(character.x, character.y);
-					spr.antialiasing = character.antialiasing;
-					spr.flipX = character.flipX;
-					spr.alpha = ghostAlpha;
-
-					spr.scale.set(character.scale.x, character.scale.y);
-					spr.updateHitbox();
-
-					spr.offset.set(character.offset.x, character.offset.y);
-					spr.visible = true;
-
-					var otherSpr:FlxSprite = (spr == animateGhost) ? ghost : animateGhost;
-					if(otherSpr != null) otherSpr.visible = false;
-				}
-				/*hideGhostButton.active = true;
-				hideGhostButton.alpha = 1;*/
-				trace('created ghost image');
-			}
-		});
-
-		/*hideGhostButton = new PsychUIButton(20 + makeGhostButton.width, makeGhostButton.y, "Hide Ghost", function() {
-			ghost.visible = false;
-			hideGhostButton.active = false;
-			hideGhostButton.alpha = 0.6;
-		});
-		hideGhostButton.active = false;
-		hideGhostButton.alpha = 0.6;*/
-
-		var highlightGhost:PsychUICheckBox = new PsychUICheckBox(20 + makeGhostButton.x + makeGhostButton.width, makeGhostButton.y, "Highlight Ghost", 100);
-		highlightGhost.onClick = function()
+		var makeGhostButton:PsychUIButton = new PsychUIButton(15, 15, 'Make Ghost', function()
 		{
-			var value = highlightGhost.checked ? 125 : 0;
-			ghost.colorTransform.redOffset = value;
-			ghost.colorTransform.greenOffset = value;
-			ghost.colorTransform.blueOffset = value;
-			if(animateGhost != null)
+			if (character == null || character.isAnimationNull()) return;
+			var anim = anims[curAnim];
+			var spr:FlxSprite;
+			if (!character.isAnimateAtlas)
 			{
-				animateGhost.colorTransform.redOffset = value;
-				animateGhost.colorTransform.greenOffset = value;
-				animateGhost.colorTransform.blueOffset = value;
+				var copy = new FlxSprite();
+				copy.loadGraphic(character.graphic);
+				copy.frames = character.frames;
+				copy.animation.copyFrom(character.animation);
+				copy.animation.play(character.animation.curAnim.name, true, false, character.animation.curAnim.curFrame);
+				copy.animation.pause();
+				spr = copy;
 			}
-		};
+			else
+			{
+				var copy:FlxAnimate = new FlxAnimate();
+				copy.showPivot = false;
+				Paths.loadAnimateAtlas(copy, character.imageFile);
+				if (anim.indices != null && anim.indices.length > 0)
+					copy.anim.addBySymbolIndices('ghost', anim.name, anim.indices, 0, false);
+				else copy.anim.addBySymbol('ghost', anim.name, 0, false);
+				copy.anim.play('ghost', true, false, character.atlas.anim.curFrame);
+				copy.anim.pause();
+				spr = copy;
+			}
+			spr.setPosition(character.x, character.y);
+			spr.antialiasing = character.antialiasing;
+			spr.flipX = character.flipX;
+			spr.scale.set(character.scale.x, character.scale.y);
+			spr.updateHitbox();
+			spr.offset.set(character.offset.x, character.offset.y);
+			spr.alpha = ghostAlpha;
+			spr.active = false;
+			spr.cameras = [camEditor];
+			ghosts.push(spr);
+			insert(members.indexOf(character), spr);
+			applyGhostStyle();
+			updateGhostList();
+			ghostList.selectedIndex = ghosts.length - 1;
+		});
 
-		var ghostAlphaSlider:PsychUISlider = new PsychUISlider(15, makeGhostButton.y + 25, function(v:Float)
+		ghostList = new PsychUIDropDownMenu(15, 48, [], function(index:Int, selected:String) {}, 125);
+		var deleteGhostButton:PsychUIButton = new PsychUIButton(150, 48, 'Delete', function()
+		{
+			var index = ghostList.selectedIndex;
+			if (index < 0 || index >= ghosts.length) return;
+			var spr = ghosts[index];
+			ghosts.remove(spr);
+			remove(spr);
+			spr.destroy();
+			updateGhostList();
+		});
+
+		ghostHighlight = new PsychUICheckBox(15, 78, 'Highlight all', 100);
+		ghostHighlight.onClick = applyGhostStyle;
+		var ghostAlphaSlider:PsychUISlider = new PsychUISlider(15, 110, function(v:Float)
 		{
 			ghostAlpha = v;
-			ghost.alpha = ghostAlpha;
-			if(animateGhost != null) animateGhost.alpha = ghostAlpha;
-
-		}, ghostAlpha, 0, 1);
+			applyGhostStyle();
+		}, ghostAlpha, 0, 1, 180);
 		ghostAlphaSlider.label = 'Opacity:';
 
 		tab_group.add(makeGhostButton);
-		//tab_group.add(hideGhostButton);
-		tab_group.add(highlightGhost);
+		tab_group.add(ghostList);
+		tab_group.add(deleteGhostButton);
+		tab_group.add(ghostHighlight);
 		tab_group.add(ghostAlphaSlider);
 	}
 
@@ -862,7 +851,7 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 		singDurationStepper = new PsychUINumericStepper(15, vocalsInputText.y + 45, 0.1, 4, 0, 999, 1);
 
 		scaleStepper = new PsychUINumericStepper(15, singDurationStepper.y + 40, 0.1, character.jsonScale, 0.05, 10, 2);
-		animationScaleStepper = new PsychUINumericStepper(scaleStepper.x + 85, scaleStepper.y, 0.05, 1, 0.01, 10, 2);
+		animationScaleStepper = new PsychUINumericStepper(scaleStepper.x, scaleStepper.y + 40, 0.05, 1, 0.01, 10, 2);
 		if(anims != null && curAnim >= 0 && curAnim < anims.length)
 			animationScaleStepper.value = anims[curAnim].scale != null ? anims[curAnim].scale : 1;
 
@@ -874,7 +863,7 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 			character.flipX = (character.originalFlipX != character.isPlayer);
 		};
 
-		noAntialiasingCheckBox = new PsychUICheckBox(flipXCheckBox.x, flipXCheckBox.y + 40, "No Antialiasing", 80);
+		noAntialiasingCheckBox = new PsychUICheckBox(flipXCheckBox.x + 115, flipXCheckBox.y + 40, "No Antialiasing", 80);
 		noAntialiasingCheckBox.checked = character.noAntialiasing;
 		noAntialiasingCheckBox.onClick = function() {
 			character.antialiasing = false;
@@ -884,19 +873,19 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 			character.noAntialiasing = noAntialiasingCheckBox.checked;
 		};
 
-		positionXStepper = new PsychUINumericStepper(flipXCheckBox.x + 110, flipXCheckBox.y, 10, character.positionArray[0], -9000, 9000, 0);
+		positionXStepper = new PsychUINumericStepper(flipXCheckBox.x + 110, noAntialiasingCheckBox.y + 40, 10, character.positionArray[0], -9000, 9000, 0);
 		positionYStepper = new PsychUINumericStepper(positionXStepper.x + 70, positionXStepper.y, 10, character.positionArray[1], -9000, 9000, 0);
 
 		positionCameraXStepper = new PsychUINumericStepper(positionXStepper.x, positionXStepper.y + 40, 10, character.cameraPosition[0], -9000, 9000, 0);
 		positionCameraYStepper = new PsychUINumericStepper(positionYStepper.x, positionYStepper.y + 40, 10, character.cameraPosition[1], -9000, 9000, 0);
 
-		var saveCharacterButton:PsychUIButton = new PsychUIButton(reloadImage.x, noAntialiasingCheckBox.y + 40, "Save Character", function() {
+		var saveCharacterButton:PsychUIButton = new PsychUIButton(reloadImage.x, positionCameraYStepper.y + 40, "Save Character", function() {
 			saveCharacter();
 		});
 
-		healthColorStepperR = new PsychUINumericStepper(singDurationStepper.x, saveCharacterButton.y, 20, character.healthColorArray[0], 0, 255, 0);
-		healthColorStepperG = new PsychUINumericStepper(singDurationStepper.x + 65, saveCharacterButton.y, 20, character.healthColorArray[1], 0, 255, 0);
-		healthColorStepperB = new PsychUINumericStepper(singDurationStepper.x + 130, saveCharacterButton.y, 20, character.healthColorArray[2], 0, 255, 0);
+		healthColorStepperR = new PsychUINumericStepper(singDurationStepper.x, saveCharacterButton.y + 40, 20, character.healthColorArray[0], 0, 255, 0);
+		healthColorStepperG = new PsychUINumericStepper(singDurationStepper.x + 65, saveCharacterButton.y + 40, 20, character.healthColorArray[1], 0, 255, 0);
+		healthColorStepperB = new PsychUINumericStepper(singDurationStepper.x + 130, saveCharacterButton.y + 40, 20, character.healthColorArray[2], 0, 255, 0);
 
 		tab_group.add(new FlxText(15, imageInputText.y - 18, 100, 'Image file name:'));
 		tab_group.add(new FlxText(15, healthIconInputText.y - 18, 100, 'Health icon name:'));

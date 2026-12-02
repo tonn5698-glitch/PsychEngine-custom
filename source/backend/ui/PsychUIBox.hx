@@ -257,14 +257,30 @@ class PsychUIBox extends FlxSpriteGroup
 	}
 
 	var _originalHeight:Int = 0;
+	var _originalWidth:Int = 0;
 	public function resize(width:Int, height:Int)
 	{
+		if (bg == null) return;
+		if (_baseWidth <= 0) _baseWidth = width;
+		if (_baseHeight <= 0) _baseHeight = height;
+		var scaleX:Float = width / _baseWidth;
+		var scaleY:Float = height / _baseHeight;
+		for (tab in tabs)
+		{
+			// FlxSpriteGroup propagates scale to its children, including nested
+			// controls, sprites and text, so the entire tab content follows the box.
+			tab.menu.scale.set(scaleX, scaleY);
+			tab.text.scale.set(scaleX, scaleY);
+		}
 		_originalHeight = height;
+		_originalWidth = width;
 		bg.setGraphicSize(width, height);
 		bg.updateHitbox();
 		updateTabs();
 		positionHandle();
 	}
+	var _baseWidth:Float = 0;
+	var _baseHeight:Float = 0;
 
 	public function positionHandle()
 	{
@@ -330,12 +346,12 @@ class PsychUIBox extends FlxSpriteGroup
 	{
 		if(!v)
 		{
-			bg.scale.y = _originalHeight;
+			bg.setGraphicSize(_originalWidth, _originalHeight);
 			bg.updateHitbox();
 		}
 		else
 		{
-			bg.scale.y = tabHeight + 20;
+			bg.setGraphicSize(_originalWidth, tabHeight + 20);
 			bg.updateHitbox();
 			selectedTab = null;
 		}
