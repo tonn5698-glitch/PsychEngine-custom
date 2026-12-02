@@ -95,6 +95,14 @@ class Achievements {
 		}
 	}
 
+	public static function reloadSaveData():Void
+	{
+		achievementsUnlocked = [];
+		variables = new Map();
+		_firstLoad = true;
+		load();
+	}
+
 	public static function save():Void
 	{
 		FlxG.save.data.achievementsUnlocked = achievementsUnlocked;

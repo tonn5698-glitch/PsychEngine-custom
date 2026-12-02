@@ -104,10 +104,13 @@ class TitleState extends MusicBeatState
 		#else
 		if(FlxG.save.data.flashing == null && !FlashingState.leftState)
 		{
-			controls.isInSubstate = false; //idfk what's wrong
+			controls.isInSubstate = false;
 			FlxTransitionableState.skipNextTransIn = true;
 			FlxTransitionableState.skipNextTransOut = true;
-			MusicBeatState.switchState(new FlashingState());
+			if (backend.SaveBackupManager.hasBackups())
+				MusicBeatState.switchState(new SaveBackupState(true));
+			else
+				MusicBeatState.switchState(new FlashingState());
 		}
 		else
 			startIntro();

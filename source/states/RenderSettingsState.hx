@@ -17,7 +17,7 @@ class RenderSettingsState extends MusicBeatState
     static inline var ROW_GAMEPLAY:Int = 4;
     static inline var ROW_SHOW_FPS:Int = 5;
 
-    static var ROW_Y:Array<Float> = [130, 215, 300, 385, 470, 555];
+    static var ROW_Y:Array<Float> = [112, 188, 264, 340, 416, 492];
 
     /** Hold-to-repeat timing for LEFT/RIGHT on numeric rows. */
     static inline var REPEAT_DELAY:Float = 0.4;
@@ -44,7 +44,7 @@ class RenderSettingsState extends MusicBeatState
         addRow('USE GAMEPLAY FILE', ROW_GAMEPLAY);
         addRow('SHOW FPS OVERLAY', ROW_SHOW_FPS);
 
-        description = RenderUI.description(this, 600, '');
+        description = RenderUI.description(this, FlxG.height - 92, '');
         description.alignment = CENTER;
         RenderUI.footer(this, 'UP / DOWN SELECT     LEFT / RIGHT CHANGE     ENTER OPEN / TOGGLE     ESC BACK');
 
@@ -59,7 +59,7 @@ class RenderSettingsState extends MusicBeatState
     function addRow(label:String, row:Int):Void
     {
         labels.push(RenderUI.at(this, label, 90, ROW_Y[row]));
-        values.push(RenderUI.at(this, '', 640, ROW_Y[row]));
+        values.push(RenderUI.at(this, '', Std.int(FlxG.width * 0.64), ROW_Y[row]));
     }
 
     function clampInt(value:Int, min:Int, max:Int):Int

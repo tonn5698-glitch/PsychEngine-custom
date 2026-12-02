@@ -35,8 +35,9 @@ class RenderPickerState extends MusicBeatState
 
         for (i in 0...labels.length)
         {
-            var line = new FlxText(0, 120 + i * 44, FlxG.width, '', 22);
-            line.setFormat(Paths.font('vcr.ttf'), 22, 0xFFFFFFFF, CENTER);
+            var rowGap:Float = Math.min(52, (FlxG.height - 190) / Math.max(1, labels.length));
+            var line = new FlxText(0, 105 + i * rowGap, FlxG.width, '', 20);
+            line.setFormat(Paths.font('vcr.ttf'), 20, 0xFFFFFFFF, CENTER);
             add(line);
             lines.push(line);
         }

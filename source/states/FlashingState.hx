@@ -15,6 +15,7 @@ class FlashingState extends MusicBeatState
 
 	override function create()
 	{
+		leftState = false;
 		super.create();
 
 		final enter:String = (controls.mobileC) ? 'A' : 'ENTER';
