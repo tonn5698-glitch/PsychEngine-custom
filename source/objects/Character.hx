@@ -36,6 +36,7 @@ typedef AnimArray = {
 	var loop:Bool;
 	var indices:Array<Int>;
 	var offsets:Array<Int>;
+	@:optional var scale:Float;
 }
 
 class Character extends FlxSprite
@@ -389,6 +390,19 @@ class Character extends FlxSprite
 			atlas.update(0);
 		}
 		_lastPlayedAnimation = AnimName;
+
+		// PsychEngine-Custom: per-animation scale (defaults to 1 for legacy character JSON).
+		var animationScale:Float = 1;
+		if (animationsArray != null)
+			for (animData in animationsArray)
+				if (animData.anim == AnimName)
+				{
+					if (animData.scale != null && Math.isFinite(animData.scale) && animData.scale > 0)
+						animationScale = animData.scale;
+					break;
+				}
+		scale.set(jsonScale * animationScale, jsonScale * animationScale);
+		updateHitbox();
 
 		if (hasAnimation(AnimName))
 		{
