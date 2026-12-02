@@ -23,6 +23,7 @@ import objects.Bar;
 
 import states.editors.content.Prompt;
 import states.editors.content.PsychJsonPrinter;
+import states.MainMenuState;
 
 class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler.PsychUIEvent
 {
@@ -695,27 +696,17 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 		animationNameInputText = new PsychUIInputText(animationInputText.x, animationInputText.y + 35, 150, '', 8);
 		animationIndicesInputText = new PsychUIInputText(animationNameInputText.x, animationNameInputText.y + 40, 250, '', 8);
 		animationFramerate = new PsychUINumericStepper(animationInputText.x + 170, animationInputText.y, 1, 24, 0, 240, 0);
-		animationScaleStepper = new PsychUINumericStepper(animationIndicesInputText.x, animationIndicesInputText.y + 25, 0.05, 1, 0.01, 10, 2);
-		animationScaleStepper.onValueChange = function()
-		{
-			if(character == null || character.animationsArray == null) return;
-			for(anim in character.animationsArray)
-				if(anim.anim == animationInputText.text)
-				{
-					anim.scale = animationScaleStepper.value;
-					character.playAnim(anim.anim, true);
-					break;
-				}
-		};
 		animationLoopCheckBox = new PsychUICheckBox(animationNameInputText.x + 170, animationNameInputText.y - 1, "Should it Loop?", 100);
 
 		animationDropDown = new PsychUIDropDownMenu(15, animationInputText.y - 55, [''], function(selectedAnimation:Int, pressed:String) {
 			var anim:AnimArray = character.animationsArray[selectedAnimation];
+			curAnim = selectedAnimation;
+			character.playAnim(anim.anim, true);
+			animationScaleStepper.value = anim.scale != null ? anim.scale : 1;
 			animationInputText.text = anim.anim;
 			animationNameInputText.text = anim.name;
 			animationLoopCheckBox.checked = anim.loop;
 			animationFramerate.value = anim.fps;
-			animationScaleStepper.value = anim.scale != null ? anim.scale : 1;
 
 			var indicesStr:String = anim.indices.toString();
 			animationIndicesInputText.text = indicesStr.substr(1, indicesStr.length - 2);
@@ -812,13 +803,11 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 		tab_group.add(new FlxText(animationFramerate.x, animationFramerate.y - 18, 100, 'Framerate:'));
 		tab_group.add(new FlxText(animationNameInputText.x, animationNameInputText.y - 18, 150, 'Animation Symbol Name/Tag:'));
 		tab_group.add(new FlxText(animationIndicesInputText.x, animationIndicesInputText.y - 18, 170, 'ADVANCED - Animation Indices:'));
-		tab_group.add(new FlxText(animationScaleStepper.x, animationScaleStepper.y - 18, 120, 'Animation Scale:'));
 
 		tab_group.add(animationInputText);
 		tab_group.add(animationNameInputText);
 		tab_group.add(animationIndicesInputText);
 		tab_group.add(animationFramerate);
-		tab_group.add(animationScaleStepper);
 		tab_group.add(animationLoopCheckBox);
 		tab_group.add(addUpdateButton);
 		tab_group.add(removeButton);
@@ -872,7 +861,10 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 
 		singDurationStepper = new PsychUINumericStepper(15, vocalsInputText.y + 45, 0.1, 4, 0, 999, 1);
 
-		scaleStepper = new PsychUINumericStepper(15, singDurationStepper.y + 40, 0.1, 1, 0.05, 10, 2);
+		scaleStepper = new PsychUINumericStepper(15, singDurationStepper.y + 40, 0.1, character.jsonScale, 0.05, 10, 2);
+		animationScaleStepper = new PsychUINumericStepper(scaleStepper.x + 85, scaleStepper.y, 0.05, 1, 0.01, 10, 2);
+		if(anims != null && curAnim >= 0 && curAnim < anims.length)
+			animationScaleStepper.value = anims[curAnim].scale != null ? anims[curAnim].scale : 1;
 
 		flipXCheckBox = new PsychUICheckBox(singDurationStepper.x + 80, singDurationStepper.y, "Flip X", 50);
 		flipXCheckBox.checked = character.flipX;
@@ -910,7 +902,8 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 		tab_group.add(new FlxText(15, healthIconInputText.y - 18, 100, 'Health icon name:'));
 		tab_group.add(new FlxText(15, vocalsInputText.y - 18, 100, 'Vocals File Postfix:'));
 		tab_group.add(new FlxText(15, singDurationStepper.y - 18, 120, 'Sing Animation length:'));
-		tab_group.add(new FlxText(15, scaleStepper.y - 18, 100, 'Scale:'));
+		tab_group.add(new FlxText(15, scaleStepper.y - 18, 75, 'Scale:'));
+		tab_group.add(new FlxText(animationScaleStepper.x, animationScaleStepper.y - 18, 90, 'Anim Scale:'));
 		tab_group.add(new FlxText(positionXStepper.x, positionXStepper.y - 18, 100, 'Character X/Y:'));
 		tab_group.add(new FlxText(positionCameraXStepper.x, positionCameraXStepper.y - 18, 100, 'Camera X/Y:'));
 		tab_group.add(new FlxText(healthColorStepperR.x, healthColorStepperR.y - 18, 100, 'Health Bar R/G/B:'));
@@ -921,6 +914,7 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 		tab_group.add(vocalsInputText);
 		tab_group.add(singDurationStepper);
 		tab_group.add(scaleStepper);
+		tab_group.add(animationScaleStepper);
 		tab_group.add(flipXCheckBox);
 		tab_group.add(noAntialiasingCheckBox);
 		tab_group.add(positionXStepper);
@@ -962,12 +956,20 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 		{
 			if (sender == scaleStepper)
 			{
-				reloadCharacterImage();
 				character.jsonScale = sender.value;
-				character.scale.set(character.jsonScale, character.jsonScale);
-				character.updateHitbox();
+				reloadCharacterImage();
 				updatePointerPos(false);
 				unsavedProgress = true;
+			}
+			else if(sender == animationScaleStepper)
+			{
+				if(anims != null && curAnim >= 0 && curAnim < anims.length)
+				{
+					anims[curAnim].scale = animationScaleStepper.value;
+					character.playAnim(anims[curAnim].anim, true);
+					updatePointerPos(false);
+					unsavedProgress = true;
+				}
 			}
 			else if(sender == positionXStepper)
 			{
@@ -1079,6 +1081,8 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 		positionYStepper.value = character.positionArray[1];
 		positionCameraXStepper.value = character.cameraPosition[0];
 		positionCameraYStepper.value = character.cameraPosition[1];
+		if(animationScaleStepper != null && anims != null && curAnim >= 0 && curAnim < anims.length)
+			animationScaleStepper.value = anims[curAnim].scale != null ? anims[curAnim].scale : 1;
 		reloadAnimationDropDown();
 		updateHealthBar();
 	}
@@ -1597,7 +1601,6 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 
 		var json:Dynamic = {
 			"animations": character.animationsArray,
-			"_psychEngineCustom": { "engine": "PsychEngine-Custom", "version": 1 },
 			"image": character.imageFile,
 			"scale": character.jsonScale,
 			"sing_duration": character.singDuration,
@@ -1610,7 +1613,8 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 			"no_antialiasing": character.noAntialiasing,
 			"healthbar_colors": character.healthColorArray,
 			"vocals_file": character.vocalsFile,
-			"_editor_isPlayer": character.isPlayer
+			"_editor_isPlayer": character.isPlayer,
+			"engine": 'PsychEngine-Custom-v${MainMenuState.psychEngineCustomVersion}'
 		};
 
 		var data:String = PsychJsonPrinter.print(json, ['offsets', 'position', 'healthbar_colors', 'camera_position', 'indices']);

@@ -26,7 +26,7 @@ class SaveBackupManager
         var controls=new FlxSave(); controls.bind('controls_v3', CoolUtil.getSavePath());
         var payload={main:FlxG.save.data, controls:controls.data};
         File.saveContent(folder+'save-data.json', Json.stringify(payload, null, '  '));
-        var meta={timestamp:Date.now().toString(), engineVersion:"1.0.4c0.2.3", reason:reason, contents:['funkin save data','controls_v3']};
+        var meta={timestamp:Date.now().toString(), engineVersion:"1.0.4@0.2.7", reason:reason, contents:['funkin save data','controls_v3']};
         File.saveContent(folder+'metadata.json', Json.stringify(meta,null,'  '));
         controls.close(); rotate(); return folder;
     }

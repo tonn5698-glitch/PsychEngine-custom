@@ -98,7 +98,13 @@ class FunkinLua {
 		set('Function_Continue', LuaUtils.Function_Continue);
 		set('luaDebugMode', false);
 		set('luaDeprecatedWarnings', true);
-		set('version', MainMenuState.psychEngineVersion.trim());
+		var customEngineVersion:String = 'PsychEngine-Custom-v' + MainMenuState.psychEngineCustomVersion;
+		set('version', customEngineVersion);
+		set('psychEngineVersion', customEngineVersion);
+		set('psychEngineBaseVersion', MainMenuState.psychEngineVersion.trim());
+		set('engine', 'PsychEngine-Custom');
+		set('engineVersion', 'PsychEngine-Custom-v' + MainMenuState.psychEngineCustomVersion);
+		set('psychEngineCustomVersion', MainMenuState.psychEngineCustomVersion);
 		set('modFolder', this.modFolder);
 
 		// Song/Week shit — chỉ có giá trị thật khi đang ở trong PlayState
