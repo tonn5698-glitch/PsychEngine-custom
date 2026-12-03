@@ -1,5 +1,7 @@
 package backend.ui;
 
+import haxe.ds.ObjectMap;
+
 typedef UIStyleData = {
 	var bgColor:FlxColor;
 	var textColor:FlxColor;
@@ -258,6 +260,56 @@ class PsychUIBox extends FlxSpriteGroup
 
 	var _originalHeight:Int = 0;
 	var _originalWidth:Int = 0;
+	var _baseWidth:Float = 0;
+	var _baseHeight:Float = 0;
+	var _resizeObjectData:ObjectMap<FlxBasic, {x:Float, y:Float, scaleX:Float, scaleY:Float}> = new ObjectMap();
+
+	function captureResizeObjects(group:Dynamic):Void
+	{
+		if (group == null || group.members == null) return;
+		for (item in group.members)
+		{
+			if (item == null) continue;
+			if (Reflect.hasField(item, "x") && Reflect.hasField(item, "y") && !_resizeObjectData.exists(item))
+			{
+				var scale:Dynamic = Reflect.field(item, "scale");
+				_resizeObjectData.set(item, {
+					x: Reflect.field(item, "x"), y: Reflect.field(item, "y"),
+					scaleX: scale != null ? scale.x : 1, scaleY: scale != null ? scale.y : 1
+				});
+			}
+			if (Std.isOfType(item, FlxTypedGroup)) captureResizeObjects(cast item);
+		}
+	}
+
+	function applyResizeObjects(group:Dynamic, scaleX:Float, scaleY:Float):Void
+	{
+		if (group == null || group.members == null) return;
+		for (item in group.members)
+		{
+			if (item == null) continue;
+			var data = _resizeObjectData.get(item);
+			if (data == null && Reflect.hasField(item, "x") && Reflect.hasField(item, "y"))
+			{
+				var scale:Dynamic = Reflect.field(item, "scale");
+				data = {x: Reflect.field(item, "x"), y: Reflect.field(item, "y"),
+					scaleX: scale != null ? scale.x : 1, scaleY: scale != null ? scale.y : 1};
+				_resizeObjectData.set(item, data);
+			}
+			if (data != null)
+			{
+				Reflect.setField(item, "x", data.x * scaleX);
+				Reflect.setField(item, "y", data.y * scaleY);
+			}
+			if (!Std.isOfType(item, FlxTypedGroup) && Std.isOfType(item, FlxSprite) && data != null)
+			{
+				var spr:FlxSprite = cast item;
+				spr.scale.set(data.scaleX * scaleX, data.scaleY * scaleY);
+				spr.updateHitbox();
+			}
+			if (Std.isOfType(item, FlxTypedGroup)) applyResizeObjects(cast item, scaleX, scaleY);
+		}
+	}
 	public function resize(width:Int, height:Int)
 	{
 		if (bg == null) return;
@@ -267,10 +319,10 @@ class PsychUIBox extends FlxSpriteGroup
 		var scaleY:Float = height / _baseHeight;
 		for (tab in tabs)
 		{
-			// FlxSpriteGroup propagates scale to its children, including nested
-			// controls, sprites and text, so the entire tab content follows the box.
-			tab.menu.scale.set(scaleX, scaleY);
+			captureResizeObjects(tab.menu);
+			applyResizeObjects(tab.menu, scaleX, scaleY);
 			tab.text.scale.set(scaleX, scaleY);
+			tab.text.updateHitbox();
 		}
 		_originalHeight = height;
 		_originalWidth = width;
@@ -279,8 +331,6 @@ class PsychUIBox extends FlxSpriteGroup
 		updateTabs();
 		positionHandle();
 	}
-	var _baseWidth:Float = 0;
-	var _baseHeight:Float = 0;
 
 	public function positionHandle()
 	{
