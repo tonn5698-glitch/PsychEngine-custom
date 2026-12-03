@@ -265,7 +265,7 @@ class PsychUIBox extends FlxSpriteGroup
 	var _baseHeight:Float = 0;
 	var _resizeObjectData:ObjectMap<FlxBasic, {x:Float, y:Float, scaleX:Float, scaleY:Float}> = new ObjectMap();
 
-	function captureResizeObjects(group:Dynamic):Void
+	function captureResizeObjects(group:FlxTypedGroup<Dynamic>):Void
 	{
 		if (group == null || group.members == null) return;
 		for (item in group.members)
@@ -283,7 +283,7 @@ class PsychUIBox extends FlxSpriteGroup
 		}
 	}
 
-	function applyResizeObjects(group:Dynamic, scaleX:Float, scaleY:Float):Void
+	function applyResizeObjects(group:FlxTypedGroup<Dynamic>, scaleX:Float, scaleY:Float):Void
 	{
 		if (group == null || group.members == null) return;
 		for (item in group.members)
@@ -320,8 +320,8 @@ class PsychUIBox extends FlxSpriteGroup
 		var scaleY:Float = height / _baseHeight;
 		for (tab in tabs)
 		{
-			captureResizeObjects(tab.menu);
-			applyResizeObjects(tab.menu, scaleX, scaleY);
+			captureResizeObjects(cast tab.menu);
+			applyResizeObjects(cast tab.menu, scaleX, scaleY);
 			tab.text.scale.set(scaleX, scaleY);
 			tab.text.updateHitbox();
 		}
