@@ -1,6 +1,7 @@
 package backend.ui;
 
 import haxe.ds.ObjectMap;
+import flixel.FlxBasic;
 
 typedef UIStyleData = {
 	var bgColor:FlxColor;
