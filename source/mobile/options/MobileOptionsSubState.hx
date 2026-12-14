@@ -79,6 +79,12 @@ class MobileOptionsSubState extends BaseOptionsMenu
 			addOption(option);
 		}
 
+		option = new Option('D-pad Settings', 'Choose a state and customize its on-screen D-pad positions and sizes.', 'controlsAlpha', STRING, ['Open']);
+		option.getValue = function() return 'Open';
+		option.setValue = function(value:Dynamic) return value;
+		option.onAccept = () -> openSubState(new mobile.substates.MobileDPadSettingsSubState());
+		addOption(option);
+
 		option = new Option('Dynamic Controls Color',
 			'If checked, the mobile controls color will be set to the notes color in your settings.\n(have effect during gameplay only)', 'dynamicColors',
 			BOOL);

@@ -38,6 +38,7 @@ class Prompt extends BasePrompt
 	{
 		var btnY = 390;
 		var btn:PsychUIButton = new PsychUIButton(0, btnY, _yesTxt, function() {
+			noFunction = null;
 			yesFunction();
 			controls.isInSubstate = false;
 			close();
@@ -85,7 +86,11 @@ class BasePrompt extends MusicBeatSubstate
 	public var titleText:FlxText;
 	override function create()
 	{
-		cameras = [FlxG.cameras.list[FlxG.cameras.list.length - 1]];
+		var promptCamera:FlxCamera = null;
+		if(FlxG.cameras != null && FlxG.cameras.list != null && FlxG.cameras.list.length > 0)
+			promptCamera = FlxG.cameras.list[FlxG.cameras.list.length - 1];
+		if(promptCamera == null) promptCamera = FlxG.camera;
+		if(promptCamera != null) cameras = [promptCamera];
 		bg = new FlxSprite().makeGraphic(1, 1, FlxColor.BLACK);
 		bg.alpha = 0.8;
 		bg.scale.set(_sizeX, _sizeY);

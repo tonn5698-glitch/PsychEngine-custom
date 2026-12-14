@@ -181,6 +181,7 @@ class NotesColorSubState extends MusicBeatSubstate
 		touchPad.buttonB.x = FlxG.width - 132;
 		touchPad.buttonC.x = 0;
 		touchPad.buttonC.y = FlxG.height - 135;
+		MobileData.applyStateDPadLayout(Type.getClassName(Type.getClass(this)), touchPad);
 	}
 
 	function updateTip()

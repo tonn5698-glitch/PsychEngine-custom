@@ -138,6 +138,7 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 		var g:TouchButton = touchPad.buttonG;
 		g.x = UI_box.x - g.width - 10;
 		g.y = UI_stagebox.y;
+		MobileData.applyStateDPadLayout(Type.getClassName(Type.getClass(this)), touchPad);
 	}
 
 	function loadJsonAssetDirectory()

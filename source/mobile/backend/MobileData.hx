@@ -61,6 +61,46 @@ class MobileData
 			extraActions.set(data.getName(), data);
 	}
 
+	/** Apply a saved D-pad layout for the owning state without changing its controls. */
+	public static function applyStateDPadLayout(stateKey:String, pad:TouchPad):Void
+	{
+		if (stateKey == null || pad == null || save == null || save.data == null || save.data.dpadLayouts == null) return;
+		var layout:Dynamic = Reflect.field(save.data.dpadLayouts, stateKey);
+		if (layout == null) return;
+		for (field in Reflect.fields(pad))
+		{
+			var button:Dynamic = Reflect.field(pad, field);
+			if (!Std.isOfType(button, TouchButton) || !pad.members.contains(button)) continue;
+			var data:Dynamic = Reflect.field(layout, field);
+			if (data == null) continue;
+			var x:Dynamic = Reflect.field(data, 'x');
+			var y:Dynamic = Reflect.field(data, 'y');
+			var sx:Dynamic = Reflect.field(data, 'scaleX');
+			var sy:Dynamic = Reflect.field(data, 'scaleY');
+			if (x != null && y != null) button.setPosition(x, y);
+			if (sx != null && sy != null) button.scale.set(sx, sy);
+			button.updateHitbox();
+			button.setPosition(button.x, button.y);
+			button.centerBounds();
+		}
+	}
+
+	/** Save positions and scales for only the buttons present in this state's pad. */
+	public static function saveStateDPadLayout(stateKey:String, pad:TouchPad):Void
+	{
+		if (stateKey == null || pad == null || save == null || save.data == null) return;
+		if (save.data.dpadLayouts == null) save.data.dpadLayouts = {};
+		var layout:Dynamic = {};
+		for (field in Reflect.fields(pad))
+		{
+			var button:Dynamic = Reflect.field(pad, field);
+			if (!Std.isOfType(button, TouchButton) || !pad.members.contains(button)) continue;
+			Reflect.setField(layout, field, {x: button.x, y: button.y, scaleX: button.scale.x, scaleY: button.scale.y});
+		}
+		Reflect.setField(save.data.dpadLayouts, stateKey, layout);
+		save.flush();
+	}
+
 	public static function setTouchPadCustom(touchPad:TouchPad):Void
 	{
 		if (save.data.buttons == null)

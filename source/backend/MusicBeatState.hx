@@ -47,6 +47,7 @@ class MusicBeatState extends FlxState
 	public function addTouchPad(DPad:String, Action:String)
 	{
 		touchPad = new TouchPad(DPad, Action);
+		MobileData.applyStateDPadLayout(Type.getClassName(Type.getClass(this)), touchPad);
 		add(touchPad);
 	}
 
@@ -82,6 +83,8 @@ class MusicBeatState extends FlxState
 		}
 
 		mobileControls.instance = MobileData.setButtonsColors(mobileControls.instance);
+		if (Std.isOfType(mobileControls.instance, TouchPad))
+			MobileData.applyStateDPadLayout(Type.getClassName(Type.getClass(this)) + '#MobileControls', cast mobileControls.instance);
 		mobileControlsCam = new FlxCamera();
 		mobileControlsCam.bgColor.alpha = 0;
 		FlxG.cameras.add(mobileControlsCam, defaultDrawTarget);
