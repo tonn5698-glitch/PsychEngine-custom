@@ -1,5 +1,8 @@
 package backend;
 
+import backend.psychcne.CNEModManager;
+import backend.psychcne.CNESongConverter;
+
 import haxe.Json;
 import lime.utils.Assets;
 
@@ -183,10 +186,10 @@ class Song
 		#end
 			rawData = Assets.getText(_lastPath);
 
-		return rawData != null ? parseJSON(rawData, jsonInput) : null;
+		return rawData != null ? parseJSON(rawData, jsonInput, 'psych_v1', folder) : null;
 	}
 
-	public static function parseJSON(rawData:String, ?nameForError:String = null, ?convertTo:String = 'psych_v1'):SwagSong
+	public static function parseJSON(rawData:String, ?nameForError:String = null, ?convertTo:String = 'psych_v1', ?songFolder:String = null):SwagSong
 	{
 		var songJson:SwagSong = cast Json.parse(rawData);
 		if(Reflect.hasField(songJson, 'song'))
@@ -194,6 +197,13 @@ class Song
 			var subSong:SwagSong = Reflect.field(songJson, 'song');
 			if(subSong != null && Type.typeof(subSong) == TObject)
 				songJson = subSong;
+		}
+
+		// Codename chart (strumLines format): convert to Psych SwagSong.
+		if(Reflect.hasField(songJson, 'strumLines'))
+		{
+			var base:String = CNEModManager.isActive() ? CNEModManager.modPath(CNEModManager.getActiveMod()) : '';
+			return CNESongConverter.parse(rawData, songFolder != null ? songFolder : nameForError, base);
 		}
 
 		if(convertTo != null && convertTo.length > 0)
