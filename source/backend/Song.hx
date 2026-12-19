@@ -177,7 +177,12 @@ class Song
 		
 		var formattedFolder:String = Paths.formatToSongPath(folder);
 		var formattedSong:String = Paths.formatToSongPath(jsonInput);
-		_lastPath = Paths.json('$formattedFolder/$formattedSong');
+		#if sys
+		var cnePath:String = CNEModManager.isActive() ? CNESongConverter.findChartPath(CNEModManager.modPath(CNEModManager.getActiveMod()), folder, jsonInput) : null;
+		#else
+		var cnePath:String = null;
+		#end
+		_lastPath = cnePath != null ? cnePath : Paths.json('$formattedFolder/$formattedSong');
 
 		#if MODS_ALLOWED
 		if(FileSystem.exists(_lastPath))

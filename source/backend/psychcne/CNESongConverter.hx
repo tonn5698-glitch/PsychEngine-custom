@@ -19,6 +19,21 @@ class CNESongConverter
 		return null;
 	}
 
+	/** songs/<song>/charts/<diff>.json inside the active CNE mod, case-insensitive. Null if missing. */
+	public static function findChartPath(basePath:String, songName:String, diff:String):String
+	{
+		#if sys
+		var dir = findSongDir(basePath, songName);
+		if (dir == null || diff == null) return null;
+		var chartsDir = dir + "charts/";
+		if (!sys.FileSystem.exists(chartsDir)) return null;
+		var target = diff.toLowerCase() + ".json";
+		for (entry in sys.FileSystem.readDirectory(chartsDir))
+			if (entry.toLowerCase() == target) return chartsDir + entry;
+		#end
+		return null;
+	}
+
 	static function value(data:Dynamic, field:String, fallback:Dynamic):Dynamic
 	{
 		if (data == null || !Reflect.hasField(data, field)) return fallback;
