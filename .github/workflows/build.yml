@@ -119,9 +119,9 @@ jobs:
             ~/.gradle/wrapper
             export/debug/android/bin/.gradle
             export/release/android/bin/.gradle
-          key: gradle-${{ runner.os }}-android-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          key: ${{ github.ref_name }}-gradle-${{ runner.os }}-android-${{ hashFiles('setup/unix.sh', 'Project.xml') }}-${{ github.run_id }}
           restore-keys: |
-            gradle-${{ runner.os }}-android-
+            ${{ github.ref_name }}-gradle-${{ runner.os }}-android-${{ hashFiles('setup/unix.sh', 'Project.xml') }}-
 
       - name: Report the compiler that will be used
         if: inputs.name == 'Android'
