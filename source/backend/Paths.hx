@@ -325,11 +325,31 @@ class Paths
 	inline static public function music(key:String, ?modsAllowed:Bool = true):Sound
 		return returnSound('music/$key', modsAllowed);
 
-	inline static public function inst(song:String, ?modsAllowed:Bool = true):Sound
-		return returnSound('${formatToSongPath(song)}/Inst', 'songs', modsAllowed);
-
-	inline static public function voices(song:String, postfix:String = null, ?modsAllowed:Bool = true):Sound
+	static public function inst(song:String, ?modsAllowed:Bool = true):Sound
 	{
+		var cne = cneAudio(song, 'Inst');
+		if (cne != null) return cne;
+		return returnSound('${formatToSongPath(song)}/Inst', 'songs', modsAllowed);
+	}
+
+	/** CNE mods keep audio in songs/<song>/song/. Returns null when no CNE mod is active or the file is missing. */
+	static function cneAudio(song:String, file:String):Sound
+	{
+		#if sys
+		if (!CNEModManager.isActive()) return null;
+		var path = backend.psychcne.CNESongConverter.findAudioPath(CNEModManager.modPath(CNEModManager.getActiveMod()), song, file);
+		if (path == null) return null;
+		if (!currentTrackedSounds.exists(path)) currentTrackedSounds.set(path, loadSoundFile(path));
+		return currentTrackedSounds.get(path);
+		#else
+		return null;
+		#end
+	}
+
+	static public function voices(song:String, postfix:String = null, ?modsAllowed:Bool = true):Sound
+	{
+		var cne = cneAudio(song, postfix == null ? 'Voices' : 'Voices-' + postfix);
+		if (cne != null) return cne;
 		var songKey:String = '${formatToSongPath(song)}/Voices';
 		if(postfix != null) songKey += '-' + postfix;
 		//trace('songKey test: $songKey');

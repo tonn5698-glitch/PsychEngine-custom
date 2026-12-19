@@ -12,9 +12,21 @@ class CNESongConverter
 		#if sys
 		var root = basePath + "songs/";
 		if (songName == null || !sys.FileSystem.exists(root)) return null;
-		var target = songName.toLowerCase();
+		var target = backend.Paths.formatToSongPath(songName);
 		for (entry in sys.FileSystem.readDirectory(root))
-			if (entry.toLowerCase() == target && sys.FileSystem.isDirectory(root + entry)) return root + entry + "/";
+			if (backend.Paths.formatToSongPath(entry) == target && sys.FileSystem.isDirectory(root + entry)) return root + entry + "/";
+		#end
+		return null;
+	}
+
+	/** songs/<song>/song/<file>.ogg inside the active CNE mod. Null if missing. */
+	public static function findAudioPath(basePath:String, songName:String, file:String):String
+	{
+		#if sys
+		var dir = findSongDir(basePath, songName);
+		if (dir == null) return null;
+		var candidate = dir + "song/" + file + ".ogg";
+		if (sys.FileSystem.exists(candidate)) return candidate;
 		#end
 		return null;
 	}
