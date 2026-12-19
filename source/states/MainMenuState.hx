@@ -3,7 +3,6 @@ package states;
 import flixel.FlxObject;
 import flixel.effects.FlxFlicker;
 import lime.app.Application;
-import states.editors.MasterEditorMenu;
 import options.OptionsState;
 
 #if MODS_ALLOWED
@@ -290,12 +289,6 @@ class MainMenuState extends MusicBeatState
 					if(memb == item) continue;
 					FlxTween.tween(memb, {alpha: 0}, 0.4, {ease: FlxEase.quadOut});
 				}
-			}
-			else if (controls.justPressed('debug_1') || touchPad.buttonE.justPressed)
-			{
-				selectedSomethin = true;
-				FlxG.mouse.visible = false;
-				MusicBeatState.switchState(new MasterEditorMenu());
 			}
 		}
 
