@@ -1,6 +1,6 @@
 # Codename Engine mods
 
-Place Codename Engine mod folders inside `modsCNE/` in the game's data directory. On Android this is `/sdcard/.PsychEngine/modsCNE/`.
+Place Codename Engine mod folders inside `modsCNE/` in the game's data directory. On Android this is `/sdcard/.PsychEngineCNE/modsCNE/`.
 
 You can also mark a folder in the Psych mod list as a Codename mod from that mod's Settings button. Folders ending in `_polymod` are detected automatically. Marked Psych folders are referenced in place; they are not moved or copied.
 
