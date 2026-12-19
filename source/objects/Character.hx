@@ -109,11 +109,12 @@ class Character extends FlxSprite
 		curCharacter = character;
 		var characterPath:String = 'characters/$character.json';
 
+		var cneData:Dynamic = backend.psychcne.CNECharacterConverter.load(character);
 		var path:String = Paths.getPath(characterPath, TEXT);
 		#if MODS_ALLOWED
-		if (!FileSystem.exists(path))
+		if (cneData == null && !FileSystem.exists(path))
 		#else
-		if (!Assets.exists(path))
+		if (cneData == null && !Assets.exists(path))
 		#end
 		{
 			path = Paths.getSharedPath('characters/' + DEFAULT_CHARACTER + '.json'); //If a character couldn't be found, change him to BF just to prevent a crash
@@ -124,6 +125,8 @@ class Character extends FlxSprite
 
 		try
 		{
+			if (cneData != null) loadCharacterFile(cneData);
+			else
 			#if MODS_ALLOWED
 			loadCharacterFile(Json.parse(File.getContent(path)));
 			#else

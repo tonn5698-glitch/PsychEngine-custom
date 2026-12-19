@@ -78,6 +78,8 @@ class StageData {
 	public static function getStageFile(stage:String):StageFile {
 		try
 		{
+			var cneStage:Dynamic = backend.psychcne.CNEStageConverter.load(stage);
+			if(cneStage != null) return cast cneStage;
 			var path:String = Paths.getPath('stages/' + stage + '.json', TEXT, null, true);
 			#if MODS_ALLOWED
 			if(FileSystem.exists(path))

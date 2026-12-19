@@ -6,6 +6,18 @@ import haxe.Json;
 
 class CNESongConverter
 {
+	static function findSongDir(basePath:String, songName:String):String
+	{
+		#if sys
+		var root = basePath + "songs/";
+		if (songName == null || !sys.FileSystem.exists(root)) return null;
+		var target = songName.toLowerCase();
+		for (entry in sys.FileSystem.readDirectory(root))
+			if (entry.toLowerCase() == target && sys.FileSystem.isDirectory(root + entry)) return root + entry + "/";
+		#end
+		return null;
+	}
+
 	static function value(data:Dynamic, field:String, fallback:Dynamic):Dynamic
 	{
 		if (data == null || !Reflect.hasField(data, field)) return fallback;
@@ -116,7 +128,8 @@ class CNESongConverter
 		#if sys
 		if (meta == null)
 		{
-			var metaPath = basePath + "songs/" + songName + "/meta.json";
+			var songDir = findSongDir(basePath, songName);
+			var metaPath = songDir == null ? "" : songDir + "meta.json";
 			if (sys.FileSystem.exists(metaPath))
 				try meta = Json.parse(sys.io.File.getContent(metaPath)) catch (e:Dynamic) trace('[PsychCNE] Meta parse failed: ' + Std.string(e));
 		}
