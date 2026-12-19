@@ -75,6 +75,9 @@ class WeekData {
 	{
 		weeksList = [];
 		weeksLoaded.clear();
+		#if sys
+		if (backend.psychcne.CNEModManager.isActive()) { loadCneWeeks(); return; }
+		#end
 		#if MODS_ALLOWED
 		var directories:Array<String> = [Paths.mods(), Paths.getSharedPath()];
 		var originalLength:Int = directories.length;
@@ -132,6 +135,51 @@ class WeekData {
 						addWeek(file.substr(0, file.length - 5), path, directories[i], i, originalLength);
 					}
 				}
+			}
+		}
+		#end
+	}
+
+	/** Codename weeks: data/weekList.json lists themes, data/weeks/<theme>.json holds the songs. */
+	static function loadCneWeeks():Void
+	{
+		#if sys
+		var root = backend.psychcne.CNEModManager.modPath(backend.psychcne.CNEModManager.getActiveMod());
+		var listPath = root + 'data/weekList.json';
+		if (!sys.FileSystem.exists(listPath)) return;
+		var list:Dynamic = haxe.Json.parse(sys.io.File.getContent(listPath));
+		var weeks:Array<Dynamic> = Reflect.field(list, 'weeks');
+		if (weeks == null) return;
+		for (entry in weeks)
+		{
+			var theme:String = Std.string(Reflect.field(entry, 'theme'));
+			var weekPath = root + 'data/weeks/' + theme + '.json';
+			if (!sys.FileSystem.exists(weekPath)) continue;
+			var cne:Dynamic = haxe.Json.parse(sys.io.File.getContent(weekPath));
+			var cneSongs:Array<Dynamic> = Reflect.field(cne, 'songs');
+			var songs:Array<Dynamic> = [];
+			if (cneSongs != null)
+				for (song in cneSongs)
+					songs.push([Std.string(Reflect.field(song, 'title')), Std.string(Reflect.field(song, 'icon')), [255, 255, 255]]);
+			var title:String = Std.string(Reflect.field(entry, 'title'));
+			var week:WeekFile = {
+				songs: songs,
+				weekCharacters: ['', 'bf', 'gf'],
+				weekBackground: 'stage',
+				weekBefore: '',
+				storyName: title,
+				weekName: title,
+				startUnlocked: true,
+				hiddenUntilUnlocked: false,
+				hideStoryMode: false,
+				hideFreeplay: false,
+				difficulties: 'normal'
+			};
+			var key:String = 'cne:' + theme;
+			if ((PlayState.isStoryMode && !week.hideStoryMode) || (!PlayState.isStoryMode && !week.hideFreeplay))
+			{
+				weeksLoaded.set(key, new WeekData(week, key));
+				weeksList.push(key);
 			}
 		}
 		#end
