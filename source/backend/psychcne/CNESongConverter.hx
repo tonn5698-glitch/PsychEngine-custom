@@ -3,6 +3,7 @@ package backend.psychcne;
 import backend.Song.SwagSong;
 import backend.Song.SwagSection;
 import haxe.Json;
+import flixel.math.FlxMath;
 
 class CNESongConverter
 {
@@ -66,7 +67,7 @@ class CNESongConverter
 			var lineCharacters = lineIndex >= 0 && lineIndex < strumLines.length
 				? array(strumLines[lineIndex], "characters") : [];
 			var targetCharacter = lineCharacters.length > 0 ? Std.string(lineCharacters[0]) : "";
-			var cameraParams = [
+			var cameraParams:Array<Dynamic> = [
 				lineType,
 				targetCharacter,
 				toBool(eventParam(event, 1, true)),
@@ -80,7 +81,7 @@ class CNESongConverter
 		}
 		if (name == "Camera Position")
 		{
-			var cameraParams = [
+			var cameraParams:Array<Dynamic> = [
 				number({value: eventParam(event, 0, 0)}, "value", 0),
 				number({value: eventParam(event, 1, 0)}, "value", 0),
 				toBool(eventParam(event, 2, true)),

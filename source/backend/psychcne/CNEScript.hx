@@ -147,7 +147,7 @@ class CNEScript
 		return path;
 	}
 
-	function importFailedCallback(classes:Array<String>, ?asName:String):Bool
+	function importFailedCallback(classes:Array<String>, ?asName:String, ?isType:Bool):Bool
 	{
 		#if sys
 		var relative = classes.join("/");
