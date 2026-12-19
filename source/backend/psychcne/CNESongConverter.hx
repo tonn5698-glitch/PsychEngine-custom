@@ -7,7 +7,7 @@ import flixel.math.FlxMath;
 
 class CNESongConverter
 {
-	static function findSongDir(basePath:String, songName:String):String
+	public static function findSongDir(basePath:String, songName:String):String
 	{
 		#if sys
 		var root = basePath + "songs/";
@@ -39,7 +39,12 @@ class CNESongConverter
 		if (dir == null || diff == null) return null;
 		var chartsDir = dir + "charts/";
 		if (!sys.FileSystem.exists(chartsDir)) return null;
-		var target = diff.toLowerCase() + ".json";
+		// Psych passes the song key for "normal" (no suffix) and "<song>-<diff>" otherwise.
+		var songKey = backend.Paths.formatToSongPath(songName);
+		var d = backend.Paths.formatToSongPath(diff);
+		if (d == "" || d == songKey) d = "normal";
+		else if (StringTools.startsWith(d, songKey + "-")) d = d.substr(songKey.length + 1);
+		var target = d + ".json";
 		for (entry in sys.FileSystem.readDirectory(chartsDir))
 			if (entry.toLowerCase() == target) return chartsDir + entry;
 		#end

@@ -160,7 +160,7 @@ class WeekData {
 			var songs:Array<Dynamic> = [];
 			if (cneSongs != null)
 				for (song in cneSongs)
-					songs.push([Std.string(Reflect.field(song, 'title')), Std.string(Reflect.field(song, 'icon')), [255, 255, 255]]);
+					if (backend.psychcne.CNESongConverter.findSongDir(root, Std.string(Reflect.field(song, 'title'))) != null) songs.push([Std.string(Reflect.field(song, 'title')), Std.string(Reflect.field(song, 'icon')), [255, 255, 255]]);
 			var title:String = Std.string(Reflect.field(entry, 'title'));
 			var week:WeekFile = {
 				songs: songs,
