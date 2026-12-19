@@ -66,8 +66,8 @@ class CNECharacterConverter
 	{
 		var digits = StringTools.replace(hex, "#", "");
 		if (digits.length != 6) digits = "FFFFFF";
-		var v:Int = Std.parseInt("0x" + digits);
-		if (v == null) v = 0xFFFFFF;
+		var parsed:Null<Int> = Std.parseInt("0x" + digits);
+		var v:Int = parsed == null ? 0xFFFFFF : parsed;
 		return [(v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF];
 	}
 

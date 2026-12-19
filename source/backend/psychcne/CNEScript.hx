@@ -90,7 +90,7 @@ class CNEScript
 			"FlxTween" => flixel.tweens.FlxTween, "FlxEase" => flixel.tweens.FlxEase,
 			"FlxTimer" => flixel.util.FlxTimer, "FlxSound" => flixel.sound.FlxSound,
 			"FlxGroup" => flixel.group.FlxGroup, "FlxSpriteGroup" => flixel.group.FlxSpriteGroup,
-			"FlxTypedGroup" => flixel.group.FlxGroup.FlxTypedGroup, "FlxColor" => flixel.util.FlxColor,
+			"FlxTypedGroup" => flixel.group.FlxGroup.FlxTypedGroup,
 			"Paths" => backend.Paths, "Conductor" => backend.Conductor, "CoolUtil" => backend.CoolUtil,
 			"MusicBeatState" => backend.MusicBeatState, "MusicBeatSubstate" => backend.MusicBeatSubstate,
 			"ModState" => funkin.backend.scripting.ModState,
